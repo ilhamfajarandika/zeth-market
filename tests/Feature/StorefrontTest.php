@@ -24,6 +24,7 @@ class StorefrontTest extends TestCase
         parent::setUp();
 
         $this->withoutVite();
+        config(['inertia.ssr.enabled' => false]);
     }
 
     public function test_home_lists_only_active_games(): void

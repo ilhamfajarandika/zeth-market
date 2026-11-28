@@ -42,6 +42,51 @@ class StorefrontController extends Controller
             ])
             ->values();
 
+        $flashSaleProducts = Product::query()
+            ->active()
+            ->whereHas('game', fn ($query) => $query->where('is_active', true))
+            ->with('game')
+            ->orderByRaw('CASE WHEN strike_price IS NOT NULL AND strike_price > price THEN 0 ELSE 1 END')
+            ->orderBy('price')
+            ->limit(8)
+            ->get()
+            ->map(function (Product $product): array {
+                $hasStrikePrice = $product->strike_price !== null && $product->strike_price > $product->price;
+                $discountPercent = $hasStrikePrice
+                    ? (int) round((($product->strike_price - $product->price) / $product->strike_price) * 100)
+                    : null;
+
+                return [
+                    'id' => $product->id,
+                    'name' => $product->name,
+                    'gameName' => $product->game->name,
+                    'gameThumbnailUrl' => $product->game->thumbnail ? Storage::disk('public')->url($product->game->thumbnail) : null,
+                    'price' => $this->rupiah($product->price),
+                    'strikePrice' => $hasStrikePrice ? $this->rupiah($product->strike_price) : null,
+                    'discountPercent' => $discountPercent,
+                    'url' => route('game.show', ['game' => $product->game, 'product' => $product->id]),
+                ];
+            })
+            ->values();
+
+        $availableAccounts = GameAccount::query()
+            ->where('status', AccountStatus::Available)
+            ->whereHas('game', fn ($query) => $query->where('is_active', true))
+            ->with('game')
+            ->orderBy('price')
+            ->limit(8)
+            ->get()
+            ->map(fn (GameAccount $account): array => [
+                'id' => $account->id,
+                'name' => $account->name,
+                'gameName' => $account->game->name,
+                'gameThumbnailUrl' => $account->game->thumbnail ? Storage::disk('public')->url($account->game->thumbnail) : null,
+                'price' => $this->rupiah($account->price),
+                'publicInfo' => $account->public_info,
+                'url' => route('game.show', $account->game),
+            ])
+            ->values();
+
         return Inertia::render('Home', [
             'banners' => $banners,
             'categories' => $categories->map(fn (Category $category): array => [
@@ -49,6 +94,8 @@ class StorefrontController extends Controller
                 'name' => $category->name,
                 'games' => $category->games->map(fn (Game $game): array => $this->gameSummary($game))->values(),
             ])->values(),
+            'flashSaleProducts' => $flashSaleProducts,
+            'availableAccounts' => $availableAccounts,
         ]);
     }
 

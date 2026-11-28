@@ -41,6 +41,12 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'appName' => config('app.name'),
             'logoUrl' => asset('images/logo.png'),
+            'auth' => [
+                'user' => $user ? [
+                    'name' => $user->name,
+                    'email' => $user->email,
+                ] : null,
+            ],
             'links' => [
                 'home' => route('home'),
                 'invoiceBase' => url('invoice'),
