@@ -30,18 +30,15 @@ function scrollTrack(direction) {
             aria-label="Akun game dijual"
         >
             <li v-for="slide in slides" :key="slide.id" class="w-[82%] shrink-0 snap-start sm:w-[calc((100%-0.875rem)/2)] lg:w-[calc((100%-1.75rem)/3)]">
-                <Link
-                    :href="slide.url"
-                    class="focus-ring group flex h-full flex-col overflow-hidden rounded-xl border border-border bg-surface transition duration-200 hover:border-brand-highlight/70"
-                >
-                    <div class="relative aspect-[16/10] overflow-hidden bg-surface-raised">
+                <article class="group flex h-full flex-col overflow-hidden rounded-lg border border-border bg-surface transition-colors hover:border-brand-highlight">
+                    <Link :href="slide.url" class="focus-ring relative block aspect-[16/10] overflow-hidden bg-surface-raised">
                         <img
                             v-if="slide.photoUrl"
                             :src="slide.photoUrl"
                             :alt="`Foto akun ${slide.name}`"
                             loading="lazy"
                             decoding="async"
-                            class="size-full object-cover transition duration-300 group-hover:scale-[1.02]"
+                            class="size-full object-cover"
                         />
                         <div v-else class="grid size-full place-items-center font-display text-3xl font-bold text-text/70" aria-hidden="true">
                             {{ slide.gameName.slice(0, 2).toUpperCase() }}
@@ -49,13 +46,13 @@ function scrollTrack(direction) {
                         <BaseBadge v-if="slide.isSample" variant="neutral" class="absolute top-2.5 left-2.5 bg-ground/85">
                             Foto contoh
                         </BaseBadge>
-                    </div>
+                    </Link>
 
-                    <div class="flex flex-1 flex-col justify-between gap-3 p-4">
+                    <div class="flex flex-1 flex-col justify-between gap-3 border-t border-border p-4">
                         <div class="min-w-0">
                             <p class="truncate font-mono text-[10px] uppercase tracking-[0.1em] text-muted">{{ slide.gameName }}</p>
-                            <h3 class="mt-0.5 truncate font-display text-base font-bold text-text transition-colors group-hover:text-brand-highlight">
-                                {{ slide.name }}
+                            <h3 class="mt-0.5 truncate font-display text-base font-bold text-text">
+                                <Link :href="slide.url" class="focus-ring hover:text-brand-highlight">{{ slide.name }}</Link>
                             </h3>
                             <p v-if="slide.publicInfo" class="mt-1.5 line-clamp-2 text-xs leading-relaxed text-muted">
                                 {{ slide.publicInfo }}
@@ -63,10 +60,19 @@ function scrollTrack(direction) {
                         </div>
                         <div class="flex items-center justify-between gap-2 border-t border-border pt-3">
                             <p class="font-mono text-sm font-bold text-brand-highlight">{{ slide.price }}</p>
-                            <BaseBadge variant="success">Tersedia</BaseBadge>
+                            <a
+                                v-if="slide.whatsappUrl"
+                                :href="slide.whatsappUrl"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="focus-ring inline-flex min-h-9 items-center rounded-md bg-brand px-3 py-1.5 font-display text-xs font-semibold text-text transition-colors hover:bg-brand-highlight"
+                            >
+                                Beli via WhatsApp
+                            </a>
+                            <BaseBadge v-else variant="success">Tersedia</BaseBadge>
                         </div>
                     </div>
-                </Link>
+                </article>
             </li>
         </ul>
 

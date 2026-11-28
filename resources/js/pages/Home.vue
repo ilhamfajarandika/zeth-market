@@ -64,9 +64,8 @@ const accountSlides = computed(() =>
 );
 
 const orderFacts = [
-    ['Pembayaran', 'QRIS, e-wallet, Virtual Account'],
+    ['Pembayaran', 'QRIS, E-Wallet, VA'],
     ['Proses', 'Otomatis setelah bayar'],
-    ['Status', 'Pantau lewat halaman invoice'],
 ];
 
 const steps = [
@@ -87,7 +86,7 @@ const faqs = [
     },
     {
         question: 'Apakah bisa membeli akun game?',
-        answer: 'Bisa. Akun yang tersedia tampil di bagian Akun Game Dijual; pembeliannya dibantu admin.',
+        answer: 'Bisa. Akun yang tersedia tampil di bagian Akun Game Dijual dan dibeli langsung melalui WhatsApp admin.',
     },
     {
         question: 'Bagaimana cara cek pesanan?',
@@ -118,53 +117,63 @@ function lookupInvoice() {
     <Head title="Top up game & akun game" />
 
     <LandingLayout>
-        <!-- 1. Hero: carousel banner promosi di kiri, kartu Cek Pesanan di kanan -->
-        <section class="mx-auto max-w-7xl px-4 pt-4 pb-6 sm:px-6 sm:pt-5 sm:pb-8 lg:px-8">
-            <div class="grid items-stretch gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <!-- 1. Hero: komposisi asimetris terkontrol (banner rasio tetap di kiri, panel Cek Pesanan sejajar tinggi di kanan) -->
+        <section class="mx-auto max-w-7xl px-4 pt-4 pb-6 sm:px-6 sm:pt-6 sm:pb-8 lg:px-8">
+            <div class="grid items-stretch gap-4 lg:grid-cols-[minmax(0,1fr)_336px] lg:gap-5">
                 <div class="min-w-0">
-                    <BannerSlideshow v-if="banners.length" :banners="banners" framed class="h-full" />
+                    <BannerSlideshow v-if="banners.length" :banners="banners" framed />
                     <div
                         v-else
-                        class="flex h-full min-h-[220px] flex-col justify-between rounded-xl border border-border bg-surface p-5 sm:p-8"
+                        class="flex h-full min-h-[240px] flex-col justify-between rounded-lg border border-border border-t-2 border-t-brand bg-surface p-6 sm:p-8"
                     >
                         <div>
-                            <h1 class="font-display text-2xl font-bold tracking-tight sm:text-3xl">
-                                Top up game otomatis dan akun game.
+                            <p class="font-mono text-[10px] uppercase tracking-[0.18em] text-brand-highlight">Top Up Otomatis</p>
+                            <h1 class="mt-2 font-display text-2xl font-bold tracking-tight sm:text-3xl">
+                                Top up game instan &amp; akun terkurasi.
                             </h1>
                             <p class="mt-2 max-w-lg text-sm text-muted">
-                                Pilih game, masukkan ID, lalu bayar lewat QRIS, e-wallet, atau Virtual Account.
+                                Pilih game, masukkan ID, lalu selesaikan pembayaran lewat QRIS, e-wallet, atau Virtual Account.
                             </p>
                         </div>
-                        <div class="mt-5">
+                        <div class="mt-6">
                             <BaseButton href="#katalog">Lihat Katalog</BaseButton>
                         </div>
                     </div>
                 </div>
 
-                <aside id="cek-pesanan" aria-labelledby="cek-title" class="scroll-mt-32 flex flex-col rounded-xl border border-border bg-surface p-5">
-                    <p class="font-mono text-[10px] uppercase tracking-[0.18em] text-brand-highlight">Lacak transaksi</p>
-                    <h2 id="cek-title" class="mt-1.5 font-display text-lg font-bold tracking-tight">Cek status pesanan</h2>
-                    <p class="mt-1 text-xs leading-relaxed text-muted">
-                        Masukkan nomor invoice untuk membuka status dan bukti pembayaran.
-                    </p>
+                <aside
+                    id="cek-pesanan"
+                    aria-labelledby="cek-title"
+                    class="scroll-mt-32 flex flex-col justify-between rounded-lg border border-border border-t-2 border-t-brand bg-surface p-4 sm:p-5"
+                >
+                    <div>
+                        <div class="flex items-center justify-between gap-2">
+                            <p class="font-mono text-[10px] uppercase tracking-[0.18em] text-brand-highlight">Lacak Transaksi</p>
+                            <span class="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">Invoice</span>
+                        </div>
+                        <h2 id="cek-title" class="mt-1 font-display text-lg font-bold tracking-tight text-text">Cek Status Pesanan</h2>
+                        <p class="mt-1 text-xs text-muted">
+                            Masukkan nomor invoice untuk melihat status transaksi.
+                        </p>
 
-                    <form class="mt-4 flex flex-col gap-2" @submit.prevent="lookupInvoice">
-                        <label class="sr-only" for="invoice-number">Nomor invoice</label>
-                        <input
-                            id="invoice-number"
-                            v-model="invoiceNumber"
-                            type="text"
-                            autocomplete="off"
-                            placeholder="INV261128ABCD1234"
-                            class="focus-ring h-11 w-full rounded-lg border border-border bg-ground px-3.5 font-mono text-sm tracking-[0.06em] text-text uppercase placeholder:text-muted placeholder:normal-case focus:border-brand-highlight"
-                        />
-                        <BaseButton type="submit" block size="lg">Cek Pesanan</BaseButton>
-                    </form>
+                        <form class="mt-3 flex flex-col gap-2" @submit.prevent="lookupInvoice">
+                            <label class="sr-only" for="invoice-number">Nomor invoice</label>
+                            <input
+                                id="invoice-number"
+                                v-model="invoiceNumber"
+                                type="text"
+                                autocomplete="off"
+                                placeholder="INV261128ABCD1234"
+                                class="focus-ring h-11 w-full rounded-md border border-border bg-ground px-3.5 font-mono text-sm tracking-[0.06em] text-text uppercase placeholder:text-muted placeholder:normal-case focus:border-brand-highlight"
+                            />
+                            <BaseButton type="submit" block size="lg">Cek Pesanan</BaseButton>
+                        </form>
 
-                    <p v-if="invoiceMessage" aria-live="polite" class="mt-2 text-xs text-danger">{{ invoiceMessage }}</p>
+                        <p v-if="invoiceMessage" aria-live="polite" class="mt-2 text-xs text-danger">{{ invoiceMessage }}</p>
+                    </div>
 
-                    <dl class="mt-auto pt-5 text-xs">
-                        <div v-for="[label, value] in orderFacts" :key="label" class="flex justify-between gap-4 border-t border-border py-2.5">
+                    <dl class="mt-3 border-t border-border pt-2.5 text-xs">
+                        <div v-for="[label, value] in orderFacts" :key="label" class="flex justify-between gap-4 py-1">
                             <dt class="text-muted">{{ label }}</dt>
                             <dd class="text-right font-medium text-text">{{ value }}</dd>
                         </div>
@@ -177,7 +186,7 @@ function lookupInvoice() {
         <section v-if="flashSaleProducts.length" id="flash-sale" aria-labelledby="flash-sale-title" class="scroll-mt-32 py-5 sm:py-7">
             <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                 <div class="mb-4 flex items-end justify-between gap-4">
-                    <div>
+                    <div class="border-l-2 border-brand pl-3">
                         <h2 id="flash-sale-title" class="font-display text-xl font-bold tracking-tight sm:text-2xl">Flash Sale</h2>
                         <p class="mt-0.5 text-xs text-muted">Item top up siap proses otomatis</p>
                     </div>
@@ -191,7 +200,7 @@ function lookupInvoice() {
                         v-for="item in flashSaleProducts"
                         :key="item.id"
                         :href="item.url"
-                        class="focus-ring group flex w-56 shrink-0 snap-start flex-col justify-between rounded-xl border border-border bg-surface p-3.5 transition duration-200 hover:-translate-y-0.5 hover:border-brand-highlight/70 sm:w-64"
+                        class="focus-ring group flex w-56 shrink-0 snap-start flex-col justify-between rounded-lg border border-border bg-surface p-3.5 transition-colors hover:border-brand-highlight sm:w-64"
                     >
                         <div class="flex items-center gap-3">
                             <img
@@ -231,7 +240,7 @@ function lookupInvoice() {
         <!-- 3. Most Searched: grid kartu bergambar game populer -->
         <section v-if="popularGames.length" id="populer" aria-labelledby="populer-title" class="scroll-mt-32 py-5 sm:py-7">
             <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                <div class="mb-4">
+                <div class="mb-4 border-l-2 border-brand pl-3">
                     <h2 id="populer-title" class="font-display text-xl font-bold tracking-tight sm:text-2xl">Most Searched</h2>
                     <p class="mt-0.5 text-xs text-muted">Game yang paling sering diisi ulang</p>
                 </div>
@@ -241,10 +250,10 @@ function lookupInvoice() {
                         v-for="game in popularGames"
                         :key="`popular-${game.slug}`"
                         :href="game.url"
-                        class="focus-ring group flex flex-col overflow-hidden rounded-xl border border-border bg-surface transition duration-200 hover:-translate-y-0.5 hover:border-brand-highlight/70"
+                        class="focus-ring group flex flex-col overflow-hidden rounded-lg border border-border bg-surface transition-colors hover:border-brand-highlight"
                     >
                         <GameCover :game="game" class="aspect-square" />
-                        <div class="p-3">
+                        <div class="border-t border-border p-3">
                             <h3 class="truncate font-display text-sm font-semibold text-text transition-colors group-hover:text-brand-highlight">
                                 {{ game.name }}
                             </h3>
@@ -259,7 +268,7 @@ function lookupInvoice() {
         <section id="katalog" aria-labelledby="katalog-title" class="scroll-mt-32 py-5 sm:py-7">
             <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                 <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-                    <div>
+                    <div class="border-l-2 border-brand pl-3">
                         <h2 id="katalog-title" class="font-display text-xl font-bold tracking-tight sm:text-2xl">Katalog Game</h2>
                         <p class="mt-0.5 text-xs text-muted">{{ allGames.length }} game tersedia</p>
                     </div>
@@ -303,10 +312,10 @@ function lookupInvoice() {
                         v-for="game in filteredGames"
                         :key="game.slug"
                         :href="game.url"
-                        class="focus-ring group flex flex-col overflow-hidden rounded-xl border border-border bg-surface transition duration-200 hover:-translate-y-0.5 hover:border-brand-highlight/70"
+                        class="focus-ring group flex flex-col overflow-hidden rounded-lg border border-border bg-surface transition-colors hover:border-brand-highlight"
                     >
                         <GameCover :game="game" class="aspect-square" />
-                        <div class="p-3">
+                        <div class="border-t border-border p-3">
                             <h3 class="truncate font-display text-sm font-semibold text-text transition-colors group-hover:text-brand-highlight">
                                 {{ game.name }}
                             </h3>
@@ -333,7 +342,7 @@ function lookupInvoice() {
         <!-- 5. Akun game dijual: carousel foto akun -->
         <section v-if="accountSlides.length" id="akun-game" aria-labelledby="akun-game-title" class="scroll-mt-32 py-5 sm:py-7">
             <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                <div class="mb-4">
+                <div class="mb-4 border-l-2 border-brand pl-3">
                     <h2 id="akun-game-title" class="font-display text-xl font-bold tracking-tight sm:text-2xl">Akun Game Dijual</h2>
                     <p class="mt-0.5 text-xs text-muted">Stok akun milik toko, pembelian dibantu admin</p>
                 </div>
@@ -346,9 +355,9 @@ function lookupInvoice() {
         <section id="faq" aria-labelledby="cara-title" class="scroll-mt-32 py-5 sm:py-7">
             <div class="mx-auto grid max-w-7xl gap-8 px-4 sm:px-6 lg:grid-cols-2 lg:px-8">
                 <div>
-                    <h2 id="cara-title" class="mb-4 font-display text-xl font-bold tracking-tight sm:text-2xl">Cara Top Up</h2>
+                    <h2 id="cara-title" class="mb-4 border-l-2 border-brand pl-3 font-display text-xl font-bold tracking-tight sm:text-2xl">Cara Top Up</h2>
                     <ol class="grid gap-3 sm:grid-cols-2">
-                        <li v-for="(step, index) in steps" :key="step.title" class="rounded-xl border border-border bg-surface p-4">
+                        <li v-for="(step, index) in steps" :key="step.title" class="rounded-lg border border-border bg-surface p-4">
                             <span class="font-mono text-xs font-bold text-brand-highlight">0{{ index + 1 }}</span>
                             <h3 class="mt-2 font-display text-sm font-bold text-text">{{ step.title }}</h3>
                             <p class="mt-1 text-xs leading-relaxed text-muted">{{ step.text }}</p>
@@ -357,8 +366,8 @@ function lookupInvoice() {
                 </div>
 
                 <div>
-                    <h2 class="mb-4 font-display text-xl font-bold tracking-tight sm:text-2xl">FAQ</h2>
-                    <div class="rounded-xl border border-border bg-surface px-5">
+                    <h2 class="mb-4 border-l-2 border-brand pl-3 font-display text-xl font-bold tracking-tight sm:text-2xl">FAQ</h2>
+                    <div class="rounded-lg border border-border bg-surface px-5">
                         <details v-for="faq in faqs" :key="faq.question" class="group border-b border-border last:border-b-0">
                             <summary class="focus-ring flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-3 font-display text-sm font-semibold transition-colors group-open:text-brand-highlight [&::-webkit-details-marker]:hidden">
                                 {{ faq.question }}

@@ -54,7 +54,23 @@ class HandleInertiaRequests extends Middleware
                 'login' => route('login'),
                 'register' => route('register'),
                 'logout' => route('logout'),
+                'whatsapp' => $this->adminWhatsappUrl(),
             ],
         ];
+    }
+
+    private function adminWhatsappUrl(): ?string
+    {
+        $digits = preg_replace('/\D+/', '', (string) config('services.whatsapp.admin_number', '')) ?? '';
+
+        if ($digits === '') {
+            return null;
+        }
+
+        if (str_starts_with($digits, '0')) {
+            $digits = '62'.substr($digits, 1);
+        }
+
+        return 'https://wa.me/'.$digits;
     }
 }

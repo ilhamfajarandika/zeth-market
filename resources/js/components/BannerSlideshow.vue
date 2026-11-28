@@ -128,7 +128,7 @@ onBeforeUnmount(() => {
     <section
         v-if="hasBanners"
         class="relative w-full overflow-hidden bg-surface focus-visible:ring-2 focus-visible:ring-brand-highlight focus-visible:ring-inset focus-visible:outline-none"
-        :class="framed ? 'rounded-xl border border-border' : 'border-y border-border'"
+        :class="framed ? 'rounded-lg border border-border' : 'border-y border-border'"
         aria-roledescription="carousel"
         aria-label="Banner promo"
         tabindex="0"
@@ -141,7 +141,7 @@ onBeforeUnmount(() => {
         @touchstart.passive="handleTouchStart"
         @touchend.passive="handleTouchEnd"
     >
-        <div class="relative w-full" :class="framed ? 'aspect-[16/8] sm:aspect-[21/9] lg:h-full lg:min-h-[300px]' : 'aspect-[3/1]'">
+        <div class="relative w-full" :class="framed ? 'aspect-[21/9]' : 'aspect-[3/1]'">
             <div
                 v-for="(banner, index) in banners"
                 :key="banner.id"

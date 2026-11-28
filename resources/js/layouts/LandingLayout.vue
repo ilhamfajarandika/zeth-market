@@ -1,12 +1,18 @@
 <script setup>
-import { Link, usePage } from '@inertiajs/vue3';
+import { Link, router, usePage } from '@inertiajs/vue3';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import BrandLogo from '../components/BrandLogo.vue';
 
 const page = usePage();
 const appName = computed(() => page.props.appName ?? 'Zeth Market');
+const authUser = computed(() => page.props.auth?.user ?? null);
 const links = computed(() => page.props.links);
 const year = new Date().getFullYear();
+
+function logout() {
+    closeMenu();
+    router.post(links.value.logout);
+}
 
 const navItems = [
     { label: 'Beranda', href: '#beranda' },
@@ -78,12 +84,47 @@ onBeforeUnmount(() => {
                     <BrandLogo subtitle="Top up game & akun" />
                 </Link>
 
-                <a
-                    href="#cek-pesanan"
-                    class="focus-ring hidden h-10 items-center rounded-lg border border-border bg-surface px-4 text-xs font-semibold text-text transition-colors hover:border-brand/60 hover:text-brand-highlight md:inline-flex"
-                >
-                    Cek Pesanan
-                </a>
+                <div class="hidden items-center gap-2.5 md:flex">
+                    <a
+                        v-if="links.whatsapp"
+                        :href="links.whatsapp"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="focus-ring inline-flex h-10 items-center rounded-md border border-border bg-surface px-3.5 text-xs font-semibold text-text transition-colors hover:border-brand-highlight hover:text-brand-highlight"
+                    >
+                        Hubungi Admin
+                    </a>
+
+                    <a
+                        href="#cek-pesanan"
+                        class="focus-ring inline-flex h-10 items-center rounded-md border border-border bg-surface px-3.5 text-xs font-semibold text-text transition-colors hover:border-brand-highlight hover:text-brand-highlight"
+                    >
+                        Cek Pesanan
+                    </a>
+
+                    <template v-if="authUser">
+                        <Link
+                            :href="links.orders"
+                            class="focus-ring inline-flex h-10 items-center rounded-md border border-border bg-surface px-3.5 text-xs font-semibold text-text transition-colors hover:border-brand-highlight hover:text-brand-highlight"
+                        >
+                            Riwayat
+                        </Link>
+                        <button
+                            type="button"
+                            class="focus-ring inline-flex h-10 cursor-pointer items-center rounded-md border border-border px-3.5 text-xs font-semibold text-muted transition-colors hover:border-brand-highlight hover:text-text"
+                            @click="logout"
+                        >
+                            Keluar
+                        </button>
+                    </template>
+                    <Link
+                        v-else
+                        :href="links.login"
+                        class="focus-ring inline-flex h-10 items-center rounded-md bg-brand px-4 text-xs font-semibold text-text transition-colors hover:bg-brand-hover"
+                    >
+                        Masuk
+                    </Link>
+                </div>
 
                 <button
                     ref="toggleButton"
@@ -153,14 +194,48 @@ onBeforeUnmount(() => {
                 </a>
             </nav>
 
-            <div class="px-4 pb-10">
+            <div class="flex flex-col gap-2.5 px-4 pb-10">
                 <a
                     href="#cek-pesanan"
-                    class="focus-ring flex h-12 items-center justify-center rounded-lg bg-brand text-sm font-bold text-text transition-colors hover:bg-brand-hover"
+                    class="focus-ring flex h-12 items-center justify-center rounded-md border border-border bg-surface text-sm font-semibold text-text transition-colors hover:border-brand-highlight"
                     @click="closeMenu"
                 >
                     Cek Pesanan
                 </a>
+                <a
+                    v-if="links.whatsapp"
+                    :href="links.whatsapp"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="focus-ring flex h-12 items-center justify-center rounded-md border border-border bg-surface text-sm font-semibold text-text transition-colors hover:border-brand-highlight"
+                    @click="closeMenu"
+                >
+                    Hubungi Admin
+                </a>
+                <template v-if="authUser">
+                    <Link
+                        :href="links.orders"
+                        class="focus-ring flex h-12 items-center justify-center rounded-md border border-border bg-surface text-sm font-semibold text-text transition-colors hover:border-brand-highlight"
+                        @click="closeMenu"
+                    >
+                        Riwayat Pesanan
+                    </Link>
+                    <button
+                        type="button"
+                        class="focus-ring flex h-12 cursor-pointer items-center justify-center rounded-md border border-border text-sm font-semibold text-muted transition-colors hover:text-text"
+                        @click="logout"
+                    >
+                        Keluar
+                    </button>
+                </template>
+                <Link
+                    v-else
+                    :href="links.login"
+                    class="focus-ring flex h-12 items-center justify-center rounded-md bg-brand text-sm font-bold text-text transition-colors hover:bg-brand-hover"
+                    @click="closeMenu"
+                >
+                    Masuk
+                </Link>
             </div>
         </div>
 
@@ -193,7 +268,16 @@ onBeforeUnmount(() => {
                         <li>Checkout tanpa perlu daftar</li>
                         <li>Status pesanan transparan</li>
                         <li>Invoice dan bukti pembayaran</li>
-                        <li>Akun game dijual dibantu admin</li>
+                        <li v-if="links.whatsapp">
+                            <a
+                                :href="links.whatsapp"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="focus-ring rounded-sm text-brand-highlight hover:underline"
+                            >
+                                Hubungi Admin via WhatsApp
+                            </a>
+                        </li>
                     </ul>
                 </div>
             </div>
