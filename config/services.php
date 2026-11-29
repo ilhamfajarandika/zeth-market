@@ -53,4 +53,8 @@ return [
         'low_balance_threshold' => (int) env('MELO_LOW_BALANCE_THRESHOLD', 500000),
     ],
 
+    'whatsapp' => [
+        'admin_number' => env('ADMIN_WHATSAPP'),
+    ],
+
 ];

@@ -42,6 +42,57 @@ class StorefrontController extends Controller
             ])
             ->values();
 
+        $flashSaleProducts = Product::query()
+            ->active()
+            ->whereHas('game', fn ($query) => $query->where('is_active', true))
+            ->with('game')
+            ->orderByRaw('CASE WHEN strike_price IS NOT NULL AND strike_price > price THEN 0 ELSE 1 END')
+            ->orderBy('price')
+            ->limit(8)
+            ->get()
+            ->map(function (Product $product): array {
+                $hasStrikePrice = $product->strike_price !== null && $product->strike_price > $product->price;
+                $discountPercent = $hasStrikePrice
+                    ? (int) round((($product->strike_price - $product->price) / $product->strike_price) * 100)
+                    : null;
+
+                return [
+                    'id' => $product->id,
+                    'name' => $product->name,
+                    'gameName' => $product->game->name,
+                    'gameThumbnailUrl' => $product->game->thumbnail ? Storage::disk('public')->url($product->game->thumbnail) : null,
+                    'price' => $this->rupiah($product->price),
+                    'strikePrice' => $hasStrikePrice ? $this->rupiah($product->strike_price) : null,
+                    'discountPercent' => $discountPercent,
+                    'url' => route('game.show', ['game' => $product->game, 'product' => $product->id]),
+                ];
+            })
+            ->values();
+
+        $availableAccounts = GameAccount::query()
+            ->where('status', AccountStatus::Available)
+            ->whereHas('game', fn ($query) => $query->where('is_active', true))
+            ->with('game')
+            ->orderBy('price')
+            ->limit(8)
+            ->get()
+            ->map(function (GameAccount $account): array {
+                $images = $this->accountImageUrls($account);
+
+                return [
+                    'id' => $account->id,
+                    'name' => $account->name,
+                    'gameName' => $account->game->name,
+                    'gameThumbnailUrl' => $account->game->thumbnail ? Storage::disk('public')->url($account->game->thumbnail) : null,
+                    'photoUrl' => $images[0] ?? null,
+                    'price' => $this->rupiah($account->price),
+                    'publicInfo' => $account->public_info,
+                    'url' => route('game.show', $account->game),
+                    'whatsappUrl' => $this->accountWhatsappUrl($account),
+                ];
+            })
+            ->values();
+
         return Inertia::render('Home', [
             'banners' => $banners,
             'categories' => $categories->map(fn (Category $category): array => [
@@ -49,6 +100,8 @@ class StorefrontController extends Controller
                 'name' => $category->name,
                 'games' => $category->games->map(fn (Game $game): array => $this->gameSummary($game))->values(),
             ])->values(),
+            'flashSaleProducts' => $flashSaleProducts,
+            'availableAccounts' => $availableAccounts,
         ]);
     }
 
@@ -158,16 +211,52 @@ class StorefrontController extends Controller
     /**
      * Akun yang dijual: hanya field yang boleh tampil (tanpa status internal atau kredensial).
      *
-     * @return array{id: int, name: string, price: string, publicInfo: ?string}
+     * @return array{id: int, name: string, price: string, publicInfo: ?string, photoUrl: ?string, images: list<string>, whatsappUrl: ?string}
      */
     private function accountCard(GameAccount $account): array
     {
+        $images = $this->accountImageUrls($account);
+
         return [
             'id' => $account->id,
             'name' => $account->name,
             'price' => $this->rupiah($account->price),
             'publicInfo' => $account->public_info,
+            'photoUrl' => $images[0] ?? null,
+            'images' => $images,
+            'whatsappUrl' => $this->accountWhatsappUrl($account),
         ];
+    }
+
+    private function accountWhatsappUrl(GameAccount $account): ?string
+    {
+        $rawNumber = (string) config('services.whatsapp.admin_number', '');
+        $digits = preg_replace('/\D+/', '', $rawNumber) ?? '';
+
+        if ($digits === '') {
+            return null;
+        }
+
+        if (str_starts_with($digits, '0')) {
+            $digits = '62'.substr($digits, 1);
+        }
+
+        $gameName = $account->relationLoaded('game') && $account->game ? $account->game->name : 'Game';
+        $message = "Halo admin, saya tertarik membeli akun {$gameName}: {$account->name} ({$this->rupiah($account->price)}).";
+
+        return 'https://wa.me/'.$digits.'?text='.rawurlencode($message);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function accountImageUrls(GameAccount $account): array
+    {
+        return collect($account->images ?? [])
+            ->filter(fn (mixed $path): bool => is_string($path) && $path !== '')
+            ->map(fn (string $path): string => Storage::disk('public')->url($path))
+            ->values()
+            ->all();
     }
 
     /**

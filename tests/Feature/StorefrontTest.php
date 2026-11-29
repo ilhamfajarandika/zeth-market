@@ -11,6 +11,7 @@ use App\Models\Order;
 use App\Models\Product;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Number;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -24,6 +25,7 @@ class StorefrontTest extends TestCase
         parent::setUp();
 
         $this->withoutVite();
+        config(['inertia.ssr.enabled' => false]);
     }
 
     public function test_home_lists_only_active_games(): void
@@ -101,6 +103,27 @@ class StorefrontTest extends TestCase
             ->assertOk()
             ->assertSee('favicon-32x32.png', false)
             ->assertSee('apple-touch-icon.png', false);
+    }
+
+    public function test_home_page_includes_account_photo_url_when_images_exist(): void
+    {
+        config(['services.whatsapp.admin_number' => '081234567890']);
+
+        $game = Game::factory()->create(['is_active' => true, 'name' => 'Mobile Legends']);
+        GameAccount::factory()->for($game)->create([
+            'name' => 'Akun Sultan',
+            'price' => 250000,
+            'images' => ['game-accounts/images/sample.webp', 'game-accounts/images/second.webp'],
+        ]);
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Home')
+                ->has('availableAccounts', 1)
+                ->where('availableAccounts.0.name', 'Akun Sultan')
+                ->where('availableAccounts.0.photoUrl', Storage::disk('public')->url('game-accounts/images/sample.webp'))
+                ->where('availableAccounts.0.whatsappUrl', fn (string $url): bool => str_starts_with($url, 'https://wa.me/6281234567890?text=')));
     }
 
     public function test_game_page_lists_only_available_accounts(): void
