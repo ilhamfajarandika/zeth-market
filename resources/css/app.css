@@ -24,7 +24,9 @@
     --color-warning: #f59e0b;
     --color-danger: #f87171;
 
-    --animate-enter: enter 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+    --animate-enter: enter 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    --animate-fade: fade 0.3s ease-out backwards;
+    --animate-sweep: sweep 1.4s linear infinite;
     --animate-progress: progress 6s linear forwards;
 }
 
@@ -39,12 +41,44 @@
     }
 }
 
+@keyframes fade {
+    from {
+        opacity: 0;
+    }
+}
+
+@keyframes sweep {
+    from {
+        transform: translateX(-100%);
+    }
+    to {
+        transform: translateX(100%);
+    }
+}
+
 @keyframes progress {
     from {
         transform: scaleX(0);
     }
     to {
         transform: scaleX(1);
+    }
+}
+
+/* Jeda masuk berurutan: set `--i` (indeks) lewat style. */
+@utility stagger {
+    animation-delay: calc(var(--i, 0) * 45ms);
+}
+
+@utility lift {
+    transition:
+        border-color 0.2s,
+        transform 0.2s;
+
+    @media (hover: hover) {
+        &:hover {
+            transform: translateY(-2px);
+        }
     }
 }
 
@@ -98,9 +132,31 @@ html {
     scroll-behavior: smooth;
 }
 
+/* Latar: sedikit variasi warna + simbol PlayStation tipis yang melayang pelan (animasi hanya transform). */
 body {
     background-color: var(--color-ground);
+    background-image:
+        radial-gradient(60rem 40rem at 0% 0%, rgba(232, 23, 74, 0.16), transparent 70%),
+        radial-gradient(50rem 40rem at 100% 100%, rgba(31, 182, 255, 0.12), transparent 70%);
+    background-attachment: fixed;
     color: var(--color-text);
+}
+
+body::before {
+    content: '';
+    position: fixed;
+    inset: -200px;
+    z-index: -1;
+    pointer-events: none;
+    opacity: 0.1;
+    background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200' fill='none' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><path stroke='%231fb6ff' d='M24 24l16 16M40 24L24 40'/><circle cx='140' cy='36' r='10' stroke='%23ff2bd6'/><path stroke='%2322c55e' d='M62 160l11-19 11 19z'/><rect x='146' y='140' width='17' height='17' rx='1' stroke='%23ff2bd6' transform='rotate(12 154 148)'/><path stroke='%231fb6ff' d='M100 90l12 12M112 90L100 102'/><circle cx='28' cy='112' r='7' stroke='%23ff2bd6'/><path stroke='%2322c55e' d='M172 92l8 14h-16z'/></svg>") 0 0 / 200px 200px;
+    animation: ps-drift 60s linear infinite;
+}
+
+@keyframes ps-drift {
+    to {
+        transform: translate3d(200px, 200px, 0);
+    }
 }
 
 ::selection {

@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue';
+import BaseSpinner from './BaseSpinner.vue';
 
 const {
     variant = 'primary',
@@ -8,6 +9,7 @@ const {
     href = null,
     disabled = false,
     block = false,
+    loading = false,
 } = defineProps({
     variant: {
         type: String,
@@ -23,6 +25,7 @@ const {
     href: { type: String, default: null },
     disabled: { type: Boolean, default: false },
     block: { type: Boolean, default: false },
+    loading: { type: Boolean, default: false },
 });
 
 const variantClasses = {
@@ -50,7 +53,8 @@ const classes = computed(() => [
     <a v-if="href" :href="href" :class="classes" :aria-disabled="disabled || undefined">
         <slot />
     </a>
-    <button v-else :type="type" :disabled="disabled" :class="classes">
+    <button v-else :type="type" :disabled="disabled" :aria-busy="loading || undefined" :class="classes">
+        <BaseSpinner v-if="loading" />
         <slot />
     </button>
 </template>

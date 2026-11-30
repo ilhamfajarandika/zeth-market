@@ -31,7 +31,7 @@ function scrollTrack(direction) {
             aria-roledescription="carousel"
             aria-label="Akun game dijual"
         >
-            <li v-for="slide in slides" :key="slide.id" class="w-[82%] shrink-0 snap-start sm:w-[calc((100%-0.875rem)/2)] lg:w-[calc((100%-1.75rem)/3)]">
+            <li v-for="(slide, index) in slides" :key="slide.id" :style="{ '--i': Math.min(index, 6) }" class="stagger animate-enter w-[82%] shrink-0 snap-start sm:w-[calc((100%-0.875rem)/2)] lg:w-[calc((100%-1.75rem)/3)]">
                 <article class="group flex h-full flex-col overflow-hidden rounded-lg border border-border bg-surface transition-colors hover:border-brand-highlight">
                     <component :is="slide.url ? Link : 'div'" :href="slide.url" tabindex="-1" aria-hidden="true" class="focus-ring relative block aspect-[16/10] overflow-hidden bg-surface-raised">
                         <img

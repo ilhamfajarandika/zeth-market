@@ -263,9 +263,10 @@ function channelCardClass(channel) {
 
                     <template v-if="products.length">
                         <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                            <button v-for="product in products" :key="product.id" type="button"
+                            <button v-for="(product, index) in products" :key="product.id" type="button"
+                                :style="{ '--i': Math.min(index, 12) }"
                                 :aria-pressed="isSelected(product)"
-                                class="focus-ring relative flex cursor-pointer flex-col items-start rounded-md border p-3.5 text-left transition-colors"
+                                class="focus-ring stagger animate-enter relative flex cursor-pointer flex-col items-start rounded-md border p-3.5 text-left transition-colors"
                                 :class="productCardClass(product)" @click="selectProduct(product)">
                                 <span class="pr-6 font-display text-sm font-semibold leading-snug text-text">{{
                                     product.name }}</span>
@@ -387,7 +388,7 @@ function channelCardClass(channel) {
                         </div>
                     </dl>
 
-                    <BaseButton type="submit" :disabled="isBuying" block size="lg" class="mt-5">
+                    <BaseButton type="submit" :disabled="isBuying" :loading="isBuying" block size="lg" class="mt-5">
                         {{ buyButtonLabel }}
                     </BaseButton>
                 </BaseCard>
@@ -402,7 +403,7 @@ function channelCardClass(channel) {
                         <p class="font-mono text-sm font-bold text-price">{{ selectedChannel?.total ??
                             selectedProduct?.price ?? '-' }}</p>
                     </div>
-                    <BaseButton type="submit" :disabled="isBuying" size="md" class="shrink-0">
+                    <BaseButton type="submit" :disabled="isBuying" :loading="isBuying" size="md" class="shrink-0">
                         {{ buyButtonLabel }}
                     </BaseButton>
                 </div>
@@ -450,11 +451,23 @@ function channelCardClass(channel) {
 
                 <div class="grid grid-cols-2 gap-3">
                     <BaseButton variant="secondary" @click="closeNicknameDialog">Batal</BaseButton>
-                    <BaseButton :disabled="form.processing" @click="confirmCheckout">Lanjut
+                    <BaseButton :disabled="form.processing" :loading="form.processing" @click="confirmCheckout">Lanjut
                         bayar
                     </BaseButton>
                 </div>
             </div>
         </dialog>
+
+        <div v-if="form.processing" class="animate-fade fixed inset-0 z-50 grid place-items-center bg-ground/85 p-4 backdrop-blur-sm"
+            role="status" aria-live="polite">
+            <div class="flex max-w-xs flex-col items-center gap-4 text-center">
+                <span class="relative grid size-16 place-items-center" aria-hidden="true">
+                    <span class="absolute inset-0 animate-ping rounded-full bg-brand/30"></span>
+                    <span class="size-16 animate-spin rounded-full border-4 border-brand/25 border-t-brand-highlight"></span>
+                </span>
+                <p class="font-display text-lg font-bold tracking-tight">Menyiapkan pembayaran…</p>
+                <p class="text-sm text-muted">Jangan tutup atau muat ulang halaman ini.</p>
+            </div>
+        </div>
     </AppLayout>
 </template>

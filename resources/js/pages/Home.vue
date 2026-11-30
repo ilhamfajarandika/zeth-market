@@ -136,10 +136,11 @@ function resetFilters() {
 
                 <div class="-mx-4 flex snap-x gap-3.5 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
                     <Link
-                        v-for="item in flashSaleProducts"
+                        v-for="(item, index) in flashSaleProducts"
                         :key="item.id"
                         :href="item.url"
-                        class="focus-ring group flex w-56 shrink-0 snap-start flex-col justify-between rounded-lg border border-border bg-surface p-3.5 transition-colors hover:border-brand-highlight sm:w-64"
+                        class="focus-ring stagger animate-enter group flex w-56 shrink-0 snap-start flex-col justify-between rounded-lg border border-border bg-surface p-3.5 transition-colors hover:border-brand-highlight sm:w-64"
+                        :style="{ '--i': Math.min(index, 10) }"
                     >
                         <div class="flex items-center gap-3">
                             <img
@@ -186,10 +187,11 @@ function resetFilters() {
 
                 <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-3.5 md:grid-cols-4 lg:grid-cols-6">
                     <Link
-                        v-for="game in popularGames"
+                        v-for="(game, index) in popularGames"
                         :key="`popular-${game.slug}`"
                         :href="game.url"
-                        class="focus-ring group flex flex-col overflow-hidden rounded-lg border border-border bg-surface transition-colors hover:border-brand-highlight"
+                        class="focus-ring lift stagger animate-enter group flex flex-col overflow-hidden rounded-lg border border-border bg-surface hover:border-brand-highlight"
+                        :style="{ '--i': Math.min(index, 10) }"
                     >
                         <GameCover :game="game" class="aspect-square" />
                         <div class="border-t border-border p-3">
@@ -248,10 +250,11 @@ function resetFilters() {
 
                 <div v-if="filteredGames.length" class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-3.5 md:grid-cols-4 lg:grid-cols-6">
                     <Link
-                        v-for="game in filteredGames"
+                        v-for="(game, index) in filteredGames"
                         :key="game.slug"
                         :href="game.url"
-                        class="focus-ring group flex flex-col overflow-hidden rounded-lg border border-border bg-surface transition-colors hover:border-brand-highlight"
+                        class="focus-ring lift stagger animate-enter group flex flex-col overflow-hidden rounded-lg border border-border bg-surface hover:border-brand-highlight"
+                        :style="{ '--i': Math.min(index, 10) }"
                     >
                         <GameCover :game="game" class="aspect-square" />
                         <div class="border-t border-border p-3">

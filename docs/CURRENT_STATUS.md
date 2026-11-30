@@ -97,6 +97,7 @@ Lokasi & detail:
 | M23 | Cek Pesanan dengan nomor invoice yang tidak ada berpindah ke halaman 404 umum (route model binding `invoice`), bukan pesan di bawah kolom input | Pelanggan tidak tahu apakah nomornya salah | Terbuka (perlu perubahan backend) |
 | M24 | Batas input (`border-border`, putih 10%) hanya 1.23–1.27:1 terhadap latar. WCAG 1.4.11 minta 3:1 untuk batas kontrol | Kolom isian sulit terlihat bagi pengguna low vision | Terbuka (keputusan desain: naikkan kontras batas) |
 | M25 | Warna admin (`AdminPanelProvider`, gray-50 `#f4f6fb`) tidak mengikuti `--color-text` `#ffffff` di storefront. Tes admin tidak memeriksa teks | Teks admin dan storefront sedikit berbeda | Terbuka |
+| M26 | `Invoice.vue`: komentar bilang polling tiap 5 detik, tetapi `usePoll(1000, …)` memanggil server tiap 1 detik per tab invoice yang terbuka | Beban request berlebih saat banyak pembeli menunggu pembayaran | Terbuka (ditemukan 2026-11-30, belum diubah) |
 
 Detail:
 - **M1:** `StorefrontController::invoice`. Kredensial akun tidak ada lagi di sistem (2026-11-22). Yang masih terbuka: nomor SN dan data pesanan.
@@ -466,6 +467,25 @@ Tripay diganti Duitku (keputusan PO): `DuitkuService`, `DuitkuCallbackController
 - `AppLayout.vue`: link Cek pesanan (header dan bottom nav) kini `Link` dengan status aktif dan `aria-current="page"` di halaman Cek Pesanan. Beranda juga diberi `aria-current="page"` di header dan bottom nav.
 - Belum (ditunda): link "Cek pesanan" di `LandingLayout.vue` dan footer masih `<a>` (muat ulang penuh). Slide carousel belum diberi label "1 dari N" dan status region. Menu mobile belum punya focus trap. Masalah M22 dan M23 dicatat, belum diperbaiki.
 - Verifikasi: `npm run build` lulus. Suite dengan `INERTIA_SSR_ENABLED=false`: 208 test, 202 lulus, 6 gagal (M15 b). Tidak ada tes baru: atribut aria dan `tabindex` tidak terbaca oleh `assertInertia`. **Belum dicek di browser.**
+
+### 2026-11-30 — Efek hover naik dicabut dari carousel
+
+- `lift` (kartu naik 2px saat hover) membuat sisi atas kartu terpotong di deretan flash sale dan carousel akun, karena `overflow-x-auto` ikut memotong sumbu Y. Efek dicabut dari dua tempat itu (kembali `transition-colors`); tetap dipakai di grid game yang tidak di dalam scroller.
+
+### 2026-11-30 — Latar bergaya PlayStation
+
+- Masukan dari reviewer: latar polos perlu variasi, tambahkan simbol PS (✕ ○ △ □) dengan warna menyatu dengan latar, animasi gerak boleh. `resources/css/app.css`: `body` diberi dua gradasi radial (magenta kiri atas, biru kanan bawah) dan `body::before` berisi ubin SVG simbol PS (opacity 0,1) yang bergeser pelan 60 detik (hanya `transform`, mulus karena geser tepat satu ubin). `prefers-reduced-motion` tetap berlaku.
+- `AppLayout.vue` dan `LandingLayout.vue`: `bg-ground` dihapus dari div akar supaya latar terlihat (header, footer, bottom nav tetap `bg-ground`).
+- Ditafsirkan sebagai "sesuai keinginan reviewer", bukan fitur pembeli memilih latar sendiri. **Belum dicek di browser**; tebal/opacity simbol mungkin perlu disetel.
+
+### 2026-11-30 — Animasi storefront dan loading pembayaran
+
+- `resources/css/app.css`: animasi `fade`, `sweep`, utility `stagger` (jeda masuk berurutan lewat `--i`) dan `lift` (kartu naik 2px saat hover, hanya perangkat hover). `animate-enter` kini `backwards` dan dipakai kartu game, flash sale, akun, dan item produk. Aturan `prefers-reduced-motion` yang sudah ada tetap mematikan semuanya.
+- Komponen baru `ui/BaseSpinner.vue`; `BaseButton` punya prop `loading`. Tombol Beli Sekarang dan Lanjut bayar menampilkan spinner.
+- `Game.vue`: overlay layar penuh "Menyiapkan pembayaran…" selama `form.processing` (request checkout ke Duitku).
+- `Invoice.vue`: langkah aktif punya sapuan cahaya, baris status "Menunggu pembayaran…" / "Top up sedang diproses…" selama status belum final, kartu masuk dengan animasi.
+- `main` di `AppLayout.vue` hanya fade (tanpa transform) supaya bar beli `fixed` di HP tidak berpindah acuan.
+- Verifikasi: `npm run build` lulus. Suite: 208 test, 202 lulus, 6 gagal (M15 b, tidak berubah). **Belum dicek di browser.**
 
 ### 2026-11-30 — Kontras teks storefront
 

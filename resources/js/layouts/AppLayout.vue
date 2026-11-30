@@ -19,7 +19,7 @@ function logout() {
 </script>
 
 <template>
-    <div class="flex min-h-screen flex-col bg-ground font-sans text-text antialiased">
+    <div class="flex min-h-screen flex-col font-sans text-text antialiased">
         <header class="sticky top-0 z-40 border-t-2 border-b border-t-brand border-b-border bg-ground">
             <div class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-6 px-4 sm:px-6 lg:px-8">
                 <Link :href="route('home')" class="focus-ring rounded-md">
@@ -78,7 +78,7 @@ function logout() {
             </div>
         </header>
 
-        <main class="mx-auto w-full max-w-7xl flex-1 px-4 pt-6 pb-40 sm:px-6 md:pb-14 lg:px-8">
+        <main class="animate-fade mx-auto w-full max-w-7xl flex-1 px-4 pt-6 pb-40 sm:px-6 md:pb-14 lg:px-8">
             <slot />
         </main>
 
