@@ -30,7 +30,7 @@ function scrollTrack(direction) {
             aria-label="Akun game dijual"
         >
             <li v-for="slide in slides" :key="slide.id" class="w-[82%] shrink-0 snap-start sm:w-[calc((100%-0.875rem)/2)] lg:w-[calc((100%-1.75rem)/3)]">
-                <article class="group flex h-full flex-col overflow-hidden rounded-lg border border-border bg-surface transition-colors hover:border-brand-highlight">
+                <article class="group flex h-full flex-col overflow-hidden rounded-md border border-border bg-ground transition-colors hover:border-brand-highlight">
                     <Link :href="slide.url" class="focus-ring relative block aspect-[16/10] overflow-hidden bg-surface-raised">
                         <img
                             v-if="slide.photoUrl"
@@ -76,10 +76,10 @@ function scrollTrack(direction) {
             </li>
         </ul>
 
-        <div class="mt-3 hidden items-center justify-end gap-2 sm:flex">
+        <div class="mt-4 hidden items-center justify-end gap-2 sm:flex">
             <button
                 type="button"
-                class="focus-ring grid size-11 cursor-pointer place-items-center rounded-lg border border-border bg-surface text-muted transition-colors hover:border-brand/60 hover:text-text"
+                class="focus-ring grid size-11 cursor-pointer place-items-center rounded-md border border-border bg-ground text-muted transition-colors hover:border-brand/60 hover:text-text"
                 aria-label="Akun sebelumnya"
                 @click="scrollTrack(-1)"
             >
@@ -89,7 +89,7 @@ function scrollTrack(direction) {
             </button>
             <button
                 type="button"
-                class="focus-ring grid size-11 cursor-pointer place-items-center rounded-lg border border-border bg-surface text-muted transition-colors hover:border-brand/60 hover:text-text"
+                class="focus-ring grid size-11 cursor-pointer place-items-center rounded-md border border-border bg-ground text-muted transition-colors hover:border-brand/60 hover:text-text"
                 aria-label="Akun berikutnya"
                 @click="scrollTrack(1)"
             >

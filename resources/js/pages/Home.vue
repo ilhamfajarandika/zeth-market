@@ -117,21 +117,21 @@ function lookupInvoice() {
     <Head title="Top up game & akun game" />
 
     <LandingLayout>
-        <!-- 1. Hero: komposisi asimetris terkontrol (banner rasio tetap di kiri, panel Cek Pesanan sejajar tinggi di kanan) -->
-        <section class="mx-auto max-w-7xl px-4 pt-4 pb-6 sm:px-6 sm:pt-6 sm:pb-8 lg:px-8">
-            <div class="grid items-stretch gap-4 lg:grid-cols-[minmax(0,1fr)_336px] lg:gap-5">
+        <!-- 1. Hero: banner rasio utuh di kiri, panel Lacak Pesanan sejajar tinggi di kanan -->
+        <section class="mx-auto max-w-7xl px-4 pt-5 pb-8 sm:px-6 sm:pt-7 sm:pb-10 lg:px-8">
+            <div class="grid items-stretch gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
                 <div class="min-w-0">
                     <BannerSlideshow v-if="banners.length" :banners="banners" framed />
                     <div
                         v-else
-                        class="flex h-full min-h-[240px] flex-col justify-between rounded-lg border border-border border-t-2 border-t-brand bg-surface p-6 sm:p-8"
+                        class="flex h-full min-h-[260px] flex-col justify-between rounded-md border border-border bg-surface p-6 sm:p-8"
                     >
                         <div>
-                            <p class="font-mono text-[10px] uppercase tracking-[0.18em] text-brand-highlight">Top Up Otomatis</p>
-                            <h1 class="mt-2 font-display text-2xl font-bold tracking-tight sm:text-3xl">
+                            <p class="font-mono text-[11px] uppercase tracking-[0.18em] text-muted">00 / STOREFRONT</p>
+                            <h1 class="mt-3 font-display text-3xl font-bold tracking-tight sm:text-4xl">
                                 Top up game instan &amp; akun terkurasi.
                             </h1>
-                            <p class="mt-2 max-w-lg text-sm text-muted">
+                            <p class="mt-2.5 max-w-lg text-sm leading-relaxed text-muted">
                                 Pilih game, masukkan ID, lalu selesaikan pembayaran lewat QRIS, e-wallet, atau Virtual Account.
                             </p>
                         </div>
@@ -144,19 +144,18 @@ function lookupInvoice() {
                 <aside
                     id="cek-pesanan"
                     aria-labelledby="cek-title"
-                    class="scroll-mt-32 flex flex-col justify-between rounded-lg border border-border border-t-2 border-t-brand bg-surface p-4 sm:p-5"
+                    class="scroll-mt-32 flex flex-col justify-between rounded-md border border-border bg-surface p-5"
                 >
                     <div>
-                        <div class="flex items-center justify-between gap-2">
-                            <p class="font-mono text-[10px] uppercase tracking-[0.18em] text-brand-highlight">Lacak Transaksi</p>
-                            <span class="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">Invoice</span>
+                        <div class="flex items-center justify-between gap-2 border-b border-border pb-3">
+                            <h2 id="cek-title" class="font-display text-base font-bold tracking-tight text-text">Lacak Pesanan</h2>
+                            <span class="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">INVOICE</span>
                         </div>
-                        <h2 id="cek-title" class="mt-1 font-display text-lg font-bold tracking-tight text-text">Cek Status Pesanan</h2>
-                        <p class="mt-1 text-xs text-muted">
-                            Masukkan nomor invoice untuk melihat status transaksi.
+                        <p class="mt-3 text-xs leading-relaxed text-muted">
+                            Masukkan nomor invoice untuk memantau status proses dan bukti bayar.
                         </p>
 
-                        <form class="mt-3 flex flex-col gap-2" @submit.prevent="lookupInvoice">
+                        <form class="mt-4 flex flex-col gap-2.5" @submit.prevent="lookupInvoice">
                             <label class="sr-only" for="invoice-number">Nomor invoice</label>
                             <input
                                 id="invoice-number"
@@ -172,105 +171,112 @@ function lookupInvoice() {
                         <p v-if="invoiceMessage" aria-live="polite" class="mt-2 text-xs text-danger">{{ invoiceMessage }}</p>
                     </div>
 
-                    <dl class="mt-3 border-t border-border pt-2.5 text-xs">
-                        <div v-for="[label, value] in orderFacts" :key="label" class="flex justify-between gap-4 py-1">
-                            <dt class="text-muted">{{ label }}</dt>
-                            <dd class="text-right font-medium text-text">{{ value }}</dd>
+                    <dl class="mt-4 grid grid-cols-2 gap-3 border-t border-border pt-3 text-xs">
+                        <div v-for="[label, value] in orderFacts" :key="label">
+                            <dt class="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">{{ label }}</dt>
+                            <dd class="mt-0.5 font-medium text-text">{{ value }}</dd>
                         </div>
                     </dl>
                 </aside>
             </div>
         </section>
 
-        <!-- 2. Flash Sale: deretan kartu produk horizontal -->
-        <section v-if="flashSaleProducts.length" id="flash-sale" aria-labelledby="flash-sale-title" class="scroll-mt-32 py-5 sm:py-7">
+        <!-- 2. Flash Sale: pita surface penuh yang kontras dengan ground -->
+        <section v-if="flashSaleProducts.length" id="flash-sale" aria-labelledby="flash-sale-title" class="scroll-mt-32 border-y border-border bg-surface py-8 sm:py-10">
             <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                <div class="mb-4 flex items-end justify-between gap-4">
-                    <div class="border-l-2 border-brand pl-3">
-                        <h2 id="flash-sale-title" class="font-display text-xl font-bold tracking-tight sm:text-2xl">Flash Sale</h2>
-                        <p class="mt-0.5 text-xs text-muted">Item top up siap proses otomatis</p>
+                <div class="mb-5 flex items-end justify-between gap-4">
+                    <div>
+                        <p class="font-mono text-[10px] uppercase tracking-[0.18em] text-brand-highlight">Promo Aktif</p>
+                        <h2 id="flash-sale-title" class="mt-1 font-display text-xl font-bold tracking-tight sm:text-2xl">Flash Sale</h2>
                     </div>
-                    <a href="#katalog" class="focus-ring inline-flex min-h-11 shrink-0 items-center font-mono text-[11px] uppercase tracking-[0.14em] text-brand-highlight hover:text-text">
-                        Lihat semua game
+                    <a href="#katalog" class="focus-ring inline-flex min-h-11 shrink-0 items-center font-mono text-[11px] uppercase tracking-[0.14em] text-muted transition-colors hover:text-text">
+                        Semua game →
                     </a>
                 </div>
 
-                <div class="-mx-4 flex snap-x gap-3.5 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
+                <div class="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
                     <Link
                         v-for="item in flashSaleProducts"
                         :key="item.id"
                         :href="item.url"
-                        class="focus-ring group flex w-56 shrink-0 snap-start flex-col justify-between rounded-lg border border-border bg-surface p-3.5 transition-colors hover:border-brand-highlight sm:w-64"
+                        class="focus-ring group flex w-64 shrink-0 snap-start items-center gap-3.5 rounded-md border border-border bg-ground p-3.5 transition-colors hover:border-brand-highlight sm:w-72"
                     >
-                        <div class="flex items-center gap-3">
-                            <img
-                                v-if="item.gameThumbnailUrl"
-                                :src="item.gameThumbnailUrl"
-                                :alt="item.gameName"
-                                loading="lazy"
-                                decoding="async"
-                                class="size-12 shrink-0 rounded-lg border border-border object-cover"
-                            />
-                            <div
-                                v-else
-                                class="grid size-12 shrink-0 place-items-center rounded-lg border border-border bg-surface-raised font-display text-sm font-bold text-text/80"
-                            >
-                                {{ item.gameName.slice(0, 2).toUpperCase() }}
-                            </div>
-                            <div class="min-w-0">
-                                <p class="truncate font-mono text-[10px] uppercase tracking-[0.1em] text-muted">{{ item.gameName }}</p>
-                                <h3 class="mt-0.5 truncate font-display text-sm font-bold text-text transition-colors group-hover:text-brand-highlight">
-                                    {{ item.name }}
-                                </h3>
-                            </div>
+                        <img
+                            v-if="item.gameThumbnailUrl"
+                            :src="item.gameThumbnailUrl"
+                            :alt="item.gameName"
+                            loading="lazy"
+                            decoding="async"
+                            class="size-14 shrink-0 rounded-md border border-border object-cover"
+                        />
+                        <div
+                            v-else
+                            class="grid size-14 shrink-0 place-items-center rounded-md border border-border bg-surface-raised font-display text-sm font-bold text-text/80"
+                        >
+                            {{ item.gameName.slice(0, 2).toUpperCase() }}
                         </div>
 
-                        <div class="mt-3.5 flex items-end justify-between gap-2 border-t border-border pt-3">
-                            <div>
-                                <p v-if="item.strikePrice" class="font-mono text-[11px] text-muted line-through">{{ item.strikePrice }}</p>
-                                <p class="font-mono text-sm font-bold text-brand-highlight">{{ item.price }}</p>
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center justify-between gap-2">
+                                <p class="truncate font-mono text-[10px] uppercase tracking-[0.1em] text-muted">{{ item.gameName }}</p>
+                                <BaseBadge v-if="item.discountPercent" variant="brand" class="shrink-0">-{{ item.discountPercent }}%</BaseBadge>
                             </div>
-                            <BaseBadge v-if="item.discountPercent" variant="brand">-{{ item.discountPercent }}%</BaseBadge>
+                            <h3 class="mt-0.5 truncate font-display text-sm font-bold text-text transition-colors group-hover:text-brand-highlight">
+                                {{ item.name }}
+                            </h3>
+                            <div class="mt-1.5 flex items-baseline gap-2">
+                                <p class="font-mono text-sm font-bold text-brand-highlight">{{ item.price }}</p>
+                                <p v-if="item.strikePrice" class="font-mono text-[11px] text-muted line-through">{{ item.strikePrice }}</p>
+                            </div>
                         </div>
                     </Link>
                 </div>
             </div>
         </section>
 
-        <!-- 3. Most Searched: grid kartu bergambar game populer -->
-        <section v-if="popularGames.length" id="populer" aria-labelledby="populer-title" class="scroll-mt-32 py-5 sm:py-7">
+        <!-- 3. Most Searched: poster artwork tanpa border kotak kaku -->
+        <section v-if="popularGames.length" id="populer" aria-labelledby="populer-title" class="scroll-mt-32 py-10 sm:py-12">
             <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                <div class="mb-4 border-l-2 border-brand pl-3">
-                    <h2 id="populer-title" class="font-display text-xl font-bold tracking-tight sm:text-2xl">Most Searched</h2>
-                    <p class="mt-0.5 text-xs text-muted">Game yang paling sering diisi ulang</p>
+                <div class="mb-6 flex items-end justify-between gap-4">
+                    <div>
+                        <p class="font-mono text-[10px] uppercase tracking-[0.18em] text-muted">Populer</p>
+                        <h2 id="populer-title" class="mt-1 font-display text-xl font-bold tracking-tight sm:text-2xl">Most Searched</h2>
+                    </div>
+                    <p class="hidden text-xs text-muted sm:block">Game yang paling sering diisi ulang</p>
                 </div>
 
-                <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-3.5 md:grid-cols-4 lg:grid-cols-6">
+                <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-6">
                     <Link
                         v-for="game in popularGames"
                         :key="`popular-${game.slug}`"
                         :href="game.url"
-                        class="focus-ring group flex flex-col overflow-hidden rounded-lg border border-border bg-surface transition-colors hover:border-brand-highlight"
+                        class="focus-ring group relative aspect-[4/5] overflow-hidden rounded-md border border-border bg-surface transition-colors hover:border-brand-highlight"
                     >
-                        <GameCover :game="game" class="aspect-square" />
-                        <div class="border-t border-border p-3">
-                            <h3 class="truncate font-display text-sm font-semibold text-text transition-colors group-hover:text-brand-highlight">
+                        <GameCover :game="game" class="size-full transition-transform duration-300 group-hover:scale-[1.03]" />
+                        <div
+                            aria-hidden="true"
+                            class="pointer-events-none absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-ground via-ground/75 to-transparent"
+                        />
+                        <div class="absolute inset-x-0 bottom-0 p-3">
+                            <p class="truncate font-mono text-[10px] uppercase tracking-[0.1em] text-muted">{{ game.publisher }}</p>
+                            <h3 class="mt-0.5 truncate font-display text-sm font-bold text-text transition-colors group-hover:text-brand-highlight">
                                 {{ game.name }}
                             </h3>
-                            <p class="mt-0.5 truncate font-mono text-[10px] uppercase tracking-[0.08em] text-muted">{{ game.publisher }}</p>
                         </div>
                     </Link>
                 </div>
             </div>
         </section>
 
-        <!-- 4. Katalog semua game: pencarian, tab kategori, grid kartu -->
-        <section id="katalog" aria-labelledby="katalog-title" class="scroll-mt-32 py-5 sm:py-7">
+        <!-- 4. Katalog Game: direktori fungsional ringkas (list-tile, berbeda dari poster Most Searched) -->
+        <section id="katalog" aria-labelledby="katalog-title" class="scroll-mt-32 border-t border-border py-10 sm:py-12">
             <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-                    <div class="border-l-2 border-brand pl-3">
-                        <h2 id="katalog-title" class="font-display text-xl font-bold tracking-tight sm:text-2xl">Katalog Game</h2>
-                        <p class="mt-0.5 text-xs text-muted">{{ allGames.length }} game tersedia</p>
+                <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+                    <div>
+                        <p class="font-mono text-[10px] uppercase tracking-[0.18em] text-muted">Direktori</p>
+                        <h2 id="katalog-title" class="mt-1 font-display text-xl font-bold tracking-tight sm:text-2xl">
+                            Katalog Game <span class="font-mono text-sm font-normal text-muted">({{ allGames.length }})</span>
+                        </h2>
                     </div>
 
                     <label class="relative w-full sm:w-72">
@@ -284,22 +290,22 @@ function lookupInvoice() {
                             autocomplete="off"
                             spellcheck="false"
                             placeholder="Cari game atau publisher"
-                            class="focus-ring h-11 w-full rounded-lg border border-border bg-surface pr-3 pl-9 text-sm text-text placeholder:text-muted focus:border-brand-highlight"
+                            class="focus-ring h-11 w-full rounded-md border border-border bg-surface pr-3 pl-9 text-sm text-text placeholder:text-muted focus:border-brand-highlight"
                         />
                     </label>
                 </div>
 
-                <div v-if="categories.length > 1" class="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0 [&::-webkit-scrollbar]:hidden" role="group" aria-label="Filter kategori">
+                <div v-if="categories.length > 1" class="-mx-4 mt-5 flex gap-5 overflow-x-auto border-b border-border px-4 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden" role="group" aria-label="Filter kategori">
                     <button
                         v-for="category in categoryTabs"
                         :key="category.slug"
                         type="button"
                         :aria-pressed="activeCategory === category.slug"
-                        class="focus-ring h-11 shrink-0 cursor-pointer rounded-lg border px-4 font-mono text-[11px] uppercase tracking-[0.12em] transition-colors"
+                        class="focus-ring relative min-h-11 shrink-0 cursor-pointer border-b-2 pb-2.5 font-mono text-[11px] uppercase tracking-[0.14em] transition-colors"
                         :class="
                             activeCategory === category.slug
-                                ? 'border-brand bg-brand font-semibold text-text'
-                                : 'border-border bg-surface text-muted hover:border-brand/50 hover:text-text'
+                                ? 'border-brand font-semibold text-text'
+                                : 'border-transparent text-muted hover:text-text'
                         "
                         @click="activeCategory = category.slug"
                     >
@@ -307,20 +313,21 @@ function lookupInvoice() {
                     </button>
                 </div>
 
-                <div v-if="filteredGames.length" class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-3.5 md:grid-cols-4 lg:grid-cols-6">
+                <div v-if="filteredGames.length" class="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                     <Link
                         v-for="game in filteredGames"
                         :key="game.slug"
                         :href="game.url"
-                        class="focus-ring group flex flex-col overflow-hidden rounded-lg border border-border bg-surface transition-colors hover:border-brand-highlight"
+                        class="focus-ring group flex items-center gap-3.5 rounded-md border border-border bg-surface p-2.5 transition-colors hover:border-brand-highlight"
                     >
-                        <GameCover :game="game" class="aspect-square" />
-                        <div class="border-t border-border p-3">
+                        <GameCover :game="game" class="size-14 shrink-0 rounded-sm" />
+                        <div class="min-w-0 flex-1">
                             <h3 class="truncate font-display text-sm font-semibold text-text transition-colors group-hover:text-brand-highlight">
                                 {{ game.name }}
                             </h3>
                             <p class="mt-0.5 truncate font-mono text-[10px] uppercase tracking-[0.08em] text-muted">{{ game.publisher }}</p>
                         </div>
+                        <span class="pr-1 font-mono text-xs text-muted transition-colors group-hover:text-brand-highlight" aria-hidden="true">→</span>
                     </Link>
                 </div>
 
@@ -339,39 +346,50 @@ function lookupInvoice() {
             </div>
         </section>
 
-        <!-- 5. Akun game dijual: carousel foto akun -->
-        <section v-if="accountSlides.length" id="akun-game" aria-labelledby="akun-game-title" class="scroll-mt-32 py-5 sm:py-7">
+        <!-- 5. Akun game dijual: pita showcase horizontal -->
+        <section v-if="accountSlides.length" id="akun-game" aria-labelledby="akun-game-title" class="scroll-mt-32 border-y border-border bg-surface py-10 sm:py-12">
             <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                <div class="mb-4 border-l-2 border-brand pl-3">
-                    <h2 id="akun-game-title" class="font-display text-xl font-bold tracking-tight sm:text-2xl">Akun Game Dijual</h2>
-                    <p class="mt-0.5 text-xs text-muted">Stok akun milik toko, pembelian dibantu admin</p>
+                <div class="mb-6 flex items-end justify-between gap-4">
+                    <div>
+                        <p class="font-mono text-[10px] uppercase tracking-[0.18em] text-muted">Via WhatsApp Admin</p>
+                        <h2 id="akun-game-title" class="mt-1 font-display text-xl font-bold tracking-tight sm:text-2xl">Akun Game Dijual</h2>
+                    </div>
+                    <p class="hidden text-xs text-muted sm:block">Stok akun terkurasi milik toko</p>
                 </div>
 
                 <AccountCarousel :slides="accountSlides" />
             </div>
         </section>
 
-        <!-- 6. Cara top up dan FAQ -->
-        <section id="faq" aria-labelledby="cara-title" class="scroll-mt-32 py-5 sm:py-7">
-            <div class="mx-auto grid max-w-7xl gap-8 px-4 sm:px-6 lg:grid-cols-2 lg:px-8">
+        <!-- 6. Cara top up (editorial hairline list) & FAQ -->
+        <section id="faq" aria-labelledby="cara-title" class="scroll-mt-32 py-10 sm:py-14">
+            <div class="mx-auto grid max-w-7xl gap-10 px-4 sm:px-6 lg:grid-cols-[1fr_1.15fr] lg:gap-14 lg:px-8">
                 <div>
-                    <h2 id="cara-title" class="mb-4 border-l-2 border-brand pl-3 font-display text-xl font-bold tracking-tight sm:text-2xl">Cara Top Up</h2>
-                    <ol class="grid gap-3 sm:grid-cols-2">
-                        <li v-for="(step, index) in steps" :key="step.title" class="rounded-lg border border-border bg-surface p-4">
-                            <span class="font-mono text-xs font-bold text-brand-highlight">0{{ index + 1 }}</span>
-                            <h3 class="mt-2 font-display text-sm font-bold text-text">{{ step.title }}</h3>
-                            <p class="mt-1 text-xs leading-relaxed text-muted">{{ step.text }}</p>
+                    <p class="font-mono text-[10px] uppercase tracking-[0.18em] text-muted">Alur Pembelian</p>
+                    <h2 id="cara-title" class="mt-1 mb-5 font-display text-xl font-bold tracking-tight sm:text-2xl">Cara Top Up</h2>
+                    <ol class="border-t border-border">
+                        <li
+                            v-for="(step, index) in steps"
+                            :key="step.title"
+                            class="flex items-baseline gap-5 border-b border-border py-4"
+                        >
+                            <span class="shrink-0 font-mono text-xs font-bold tabular-nums text-brand-highlight">0{{ index + 1 }}</span>
+                            <div>
+                                <h3 class="font-display text-sm font-bold text-text">{{ step.title }}</h3>
+                                <p class="mt-1 text-xs leading-relaxed text-muted">{{ step.text }}</p>
+                            </div>
                         </li>
                     </ol>
                 </div>
 
                 <div>
-                    <h2 class="mb-4 border-l-2 border-brand pl-3 font-display text-xl font-bold tracking-tight sm:text-2xl">FAQ</h2>
-                    <div class="rounded-lg border border-border bg-surface px-5">
-                        <details v-for="faq in faqs" :key="faq.question" class="group border-b border-border last:border-b-0">
+                    <p class="font-mono text-[10px] uppercase tracking-[0.18em] text-muted">Informasi</p>
+                    <h2 class="mt-1 mb-5 font-display text-xl font-bold tracking-tight sm:text-2xl">FAQ</h2>
+                    <div class="border-t border-border">
+                        <details v-for="faq in faqs" :key="faq.question" class="group border-b border-border">
                             <summary class="focus-ring flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-3 font-display text-sm font-semibold transition-colors group-open:text-brand-highlight [&::-webkit-details-marker]:hidden">
                                 {{ faq.question }}
-                                <span class="grid size-6 shrink-0 place-items-center rounded-md border border-border text-muted transition-transform group-open:rotate-45 group-open:border-brand group-open:text-brand-highlight" aria-hidden="true">
+                                <span class="grid size-6 shrink-0 place-items-center rounded-sm border border-border text-muted transition-transform group-open:rotate-45 group-open:border-brand group-open:text-brand-highlight" aria-hidden="true">
                                     <svg class="size-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
                                     </svg>
