@@ -1,6 +1,6 @@
 # CURRENT_STATUS — Status Proyek
 
-> **Terakhir diperbarui:** 2026-11-28, oleh AI agent (cek nickname pelanggan di dialog Beli Sekarang, endpoint `POST /game/{game}/nickname`, purge cache nickname). Sebelumnya: 2026-11-27 (idempotensi callback sesuai SECURITY_RULES §7; format rupiah harga akun game; keputusan cek nickname pelanggan dan `cachedNickname()`; susunan kartu dashboard admin; kuota cek nickname di dashboard; gambar stok akun, maks 5 WebP; kode game Melo untuk cek nickname). Sebelumnya: 2026-11-26 (jenis dan QR code metode bayar), 2026-11-26 (tampilan detail pesanan di panel admin), 2026-11-26 (warna & favicon panel admin disesuaikan landing page), 2026-11-22 (katalog Melo dipilih dulu + hapus kolom reseller/tidak terpakai). Sebelumnya: 2026-11-21 (pilih metode bayar + checkout), 2026-11-21 (upload thumbnail game), 2026-11-17 (pemrosesan callback Duitku & Melo), 2026-11-16, oleh AI agent (implementasi master data admin). Sebelumnya: 2026-11-16 (sinkronisasi Duitku), 2026-11-14 (Tripay diganti Duitku).
+> **Terakhir diperbarui:** 2026-11-30, oleh AI agent (review UI/UX storefront dan kontras teks: carousel akun, Cek Pesanan, aria-current, `--color-text`, harga `--color-price`; lihat Riwayat). Sebelumnya: 2026-11-28, oleh AI agent (cek nickname pelanggan di dialog Beli Sekarang, endpoint `POST /game/{game}/nickname`, purge cache nickname). Sebelumnya: 2026-11-27 (idempotensi callback sesuai SECURITY_RULES §7; format rupiah harga akun game; keputusan cek nickname pelanggan dan `cachedNickname()`; susunan kartu dashboard admin; kuota cek nickname di dashboard; gambar stok akun, maks 5 WebP; kode game Melo untuk cek nickname). Sebelumnya: 2026-11-26 (jenis dan QR code metode bayar), 2026-11-26 (tampilan detail pesanan di panel admin), 2026-11-26 (warna & favicon panel admin disesuaikan landing page), 2026-11-22 (katalog Melo dipilih dulu + hapus kolom reseller/tidak terpakai). Sebelumnya: 2026-11-21 (pilih metode bayar + checkout), 2026-11-21 (upload thumbnail game), 2026-11-17 (pemrosesan callback Duitku & Melo), 2026-11-16, oleh AI agent (implementasi master data admin). Sebelumnya: 2026-11-16 (sinkronisasi Duitku), 2026-11-14 (Tripay diganti Duitku).
 > Klaim di bawah diverifikasi dari source code dan hasil test pada tanggal tersebut.
 
 ## 1. Status Proyek
@@ -10,11 +10,11 @@
 | Fase          | Skeleton selesai, supplier Melo terpasang, dokumentasi `docs/` dalam review PO |
 | Tahap rencana | Tahap 1 (Setup), lihat `IMPLEMENTATION_PLAN.md`                                |
 | Tanggal H1    | [TBD]                                                                          |
-| Test          | **196 lulus, 7 gagal** (1)                                                      |
+| Test          | **202 lulus, 6 gagal** (1)                                                      |
 | Versi         | Laravel 13, Filament 5, PHP 8.4, MySQL 8.0.30 (2)                              |
 | Git           | Remote `origin` (GitHub). Branch `main` dan `branch-ilham` di `da563a7` (3)    |
 
-1. `INERTIA_SSR_ENABLED=false php artisan test --compact`, 203 test, SQLite in-memory, 2026-11-28 (setelah cek nickname pelanggan; sebelumnya 192 test, 185 lulus, 7 gagal, setelah dropdown kode game Melo; sebelumnya 189 test, 182 lulus, 7 gagal, setelah idempotensi callback; sebelumnya 183 test, 175 lulus, 8 gagal). Sebelum perubahan gambar stok akun 2026-11-27: 164 test, 156 lulus, 8 gagal. Sebelum perubahan warna/favicon 2026-11-26: 149 lulus, 9 gagal. Perlu `npm run build` dulu agar `ExampleTest` lulus.
+1. `INERTIA_SSR_ENABLED=false php artisan test --compact`, 208 test, 202 lulus, 6 gagal (semua M15 b), SQLite in-memory, 2026-11-30 (setelah review UI/UX storefront; sebelumnya 203 test, 196 lulus, 7 gagal, 2026-11-28 setelah cek nickname pelanggan; sebelumnya 192 test, 185 lulus, 7 gagal, setelah dropdown kode game Melo; sebelumnya 189 test, 182 lulus, 7 gagal, setelah idempotensi callback; sebelumnya 183 test, 175 lulus, 8 gagal). Sebelum perubahan gambar stok akun 2026-11-27: 164 test, 156 lulus, 8 gagal. Sebelum perubahan warna/favicon 2026-11-26: 149 lulus, 9 gagal. Perlu `npm run build` dulu agar `ExampleTest` lulus.
 2. Ditambah Tailwind 4 dan Vite 8, Vue 3.5 Inertia 3 (`inertiajs/inertia-laravel`, `@inertiajs/vue3`), MySQL dari Laragon.
 3. Merge PR #1 (`init-melo`): Melo H2H menggantikan Digiflazz.
 
@@ -91,6 +91,12 @@ Lokasi & detail:
 | M17 | `CustomerAuthTest::test_customer_can_login_and_logout` gagal, di luar M15 (`MeloServiceTest::test_topup_...` sudah diperbaiki 2026-11-27) | Login pelanggan tidak terverifikasi | Selesai 2026-11-28 (prop `auth.user` dikembalikan) |
 | M18 | Format rupiah (titik ribuan) belum ada di form harga Produk (`base_price`, `price`, `strike_price`) dan Order (`price`) | Admin input harga tanpa format, rawan salah baca nominal | Terbuka |
 | M19 | `resources/js/pages/Game.vue`: string literal di template (`' · '` dan `'Belum pilih item'`) terpecah baris | `npm run build` gagal, bundle baru tidak bisa dibuat | Selesai 2026-11-28 (string sudah digabung, `npm run build` lulus) |
+| M20 | `LandingLayout.vue` (`links.whatsapp`, baris ~88, ~205, ~294) dan `AppLayout.vue` (baris ~42–43) memakai `links` yang tidak didefinisikan di komponen; prop `links` sudah dihapus 2026-11-28 | Render layout bisa error `Cannot read properties of undefined`, beranda tidak tampil | Selesai 2026-11-30 (`whatsappUrl` dari `page.props.links`; belum dicek di browser) |
+| M21 | `AccountCarousel.vue`: gambar akun yang juga tautan tidak punya nama (tanpa foto) dan ganda dengan tautan judul (dua tab stop); tombol "Beli via WhatsApp" 36 px | Pengguna keyboard dan pembaca layar mendengar tautan tanpa nama; target sentuh kecil | Selesai 2026-11-30 (gambar `tabindex="-1"` + `aria-hidden`; tombol `min-h-11`) |
+| M22 | `AppLayout.vue`: `main` di HP memakai `pb-40` dan footer `pb-16`, sehingga ada ruang kosong besar di atas footer. Sudah ada sebelum 2026-11-30 | Halaman terasa kosong dan panjang di HP | Terbuka |
+| M23 | Cek Pesanan dengan nomor invoice yang tidak ada berpindah ke halaman 404 umum (route model binding `invoice`), bukan pesan di bawah kolom input | Pelanggan tidak tahu apakah nomornya salah | Terbuka (perlu perubahan backend) |
+| M24 | Batas input (`border-border`, putih 10%) hanya 1.23–1.27:1 terhadap latar. WCAG 1.4.11 minta 3:1 untuk batas kontrol | Kolom isian sulit terlihat bagi pengguna low vision | Terbuka (keputusan desain: naikkan kontras batas) |
+| M25 | Warna admin (`AdminPanelProvider`, gray-50 `#f4f6fb`) tidak mengikuti `--color-text` `#ffffff` di storefront. Tes admin tidak memeriksa teks | Teks admin dan storefront sedikit berbeda | Terbuka |
 
 Detail:
 - **M1:** `StorefrontController::invoice`. Kredensial akun tidak ada lagi di sistem (2026-11-22). Yang masih terbuka: nomor SN dan data pesanan.
@@ -112,6 +118,7 @@ Detail:
 - **M17:** Ditemukan 2026-11-27 saat suite penuh. Penyebab (2026-11-28): merge `f703f27` (`main` ke `payment-channel`) mengambil `HandleInertiaRequests` versi tanpa blok `auth.user`, sehingga navbar selalu tampil sebagai tamu (Riwayat & Keluar hilang). Selesai 2026-11-28: blok dikembalikan (`name`, `email`). `logoUrl` tetap `images/logo.png`.
 - **M18:** `app/Filament/Resources/Products/Schemas/ProductForm.php` dan `app/Filament/Resources/Orders/Schemas/OrderForm.php` memakai `->integer()->prefix('Rp')` tanpa mask. Pola yang sudah dipakai ada di `GameAccountForm.php` (`->mask(RawJs ... $money($input, ',', '.', 0))` dan `->stripCharacters('.')`). Belum diubah karena di luar permintaan 2026-11-27.
 - **M19:** Ditemukan 2026-11-28 saat menambah dialog cek nickname. Baris pembuka teks di template `Game.vue` (sekitar baris 356–358, sebelum "Belum pilih item") berisi string yang terpecah baris, jadi Vite gagal dengan `Unterminated string constant`. Teks ini ikut berubah di file saat sesi (reformat di luar agent), dan tidak diperbaiki oleh agent karena file itu diubah di luar sesi. Perbaikan: gabungkan kembali kedua string itu. Lalu `npm run build` dan cek halaman game di browser.
+- **M20:** Ditemukan 2026-11-30 saat memperbaiki menu mobile tamu. Di template, `links` tidak berasal dari `HandleInertiaRequests` (prop bersama hanya tersedia lewat `page.props`), jadi `links.whatsapp` menghasilkan `undefined.whatsapp`. Dugaan kuat render gagal, tetapi belum diverifikasi di browser. Selesai 2026-11-30: `AppLayout.vue` dan `LandingLayout.vue` kini memakai `computed` `whatsappUrl = page.props.links?.whatsapp`. Prop `links` masih dikirim `HandleInertiaRequests`, jadi tidak perlu perubahan di backend.
 
 ## 5. Keputusan yang Menunggu (PO/Klien)
 
@@ -417,6 +424,92 @@ Tripay diganti Duitku (keputusan PO): `DuitkuService`, `DuitkuCallbackController
 - Tanpa migration.
 - Test baru: `StorefrontTest::test_storefront_exposes_only_storefront_routes_to_ziggy`. Suite penuh (`INERTIA_SSR_ENABLED=false`): 205 test, 199 lulus, 6 gagal (M15 b, admin 404). M17 kini lulus. `npm run build` lulus.
 - **Belum diverifikasi:** navbar login/logout belum dicek di browser.
+
+### 2026-11-30 — Menu mobile tamu di LandingLayout
+
+- Tombol header desktop di `LandingLayout.vue` (Riwayat, Keluar, Masuk) disamakan dengan "Hubungi Admin" dan "Cek Pesanan": tinggi `h-10`, `text-xs`, dan `font-semibold`. "Masuk" kini tombol brand solid. Header `AppLayout.vue` belum diubah.
+- Menu mobile beranda: "Riwayat transaksi" dan "Keluar" disamakan dengan "Cek Pesanan" dan "Hubungi Admin" (`h-12`, `text-sm`, garis, tanpa ikon panah).
+- Header desktop beranda (`LandingLayout.vue`) diubah menjadi navigasi teks seperti `AppLayout.vue`: BERANDA, CEK PESANAN, HUBUNGI ADMIN, lalu RIWAYAT/KELUAR atau MASUK. Garis bawah saat hover, rata kanan (`md:ml-auto`). Tombol boxed di desktop tidak dipakai lagi. Menu mobile tidak berubah.
+- Logo di header beranda dikembalikan ke `BrandLogo` (sempat diganti teks, lalu dibatalkan atas permintaan user).
+- Kartu Cek Pesanan dipindah dari hero beranda ke halaman terpisah `/cek-pesanan` (route `cek-pesanan`, `StorefrontController::orderLookup`, halaman `resources/js/pages/CekPesanan.vue`, memakai `AppLayout`). Link CEK PESANAN di header, menu mobile, footer, dan bottom nav mengarah ke route ini. Hero beranda sekarang hanya berisi banner (grid dua kolom dihapus). Route `cek-pesanan` ditambahkan ke `config/ziggy.php`. FAQ "Bagaimana cara cek pesanan?" diperbarui.
+- Tes: `StorefrontTest::test_order_lookup_page_is_separate_from_home`. `StorefrontTest.php` juga kena `pint --dirty`, yang menghapus `use Illuminate\Support\Facades\Storage;` yang tidak dipakai. Suite dengan `INERTIA_SSR_ENABLED=false`: 206 test, 200 lulus, 6 gagal (M15 b, sama seperti sebelumnya). `npm run build` lulus. Belum dicek di browser.
+
+- Blok menu mobile untuk tamu (`resources/js/layouts/LandingLayout.vue`) rusak: `<div v-else>` ditutup `</template>`, tombol "Keluar" ditutup `</button>`, dan ada dua `v-else` berurutan. Tamu kini melihat satu tombol "Masuk" (`route('login')`), sama seperti navbar desktop. Tautan "Riwayat Pesanan" dan "Keluar" (yang mengarah ke register) dihapus.
+- Verifikasi: `npm run build` lulus. `INERTIA_SSR_ENABLED=false php artisan test --compact`: 205 test, 199 lulus, 6 gagal (M15 b, admin 404, sama seperti sebelum perubahan). Belum dicek di browser.
+- M20 (`links.whatsapp` tanpa definisi di layout) diperbaiki di `AppLayout.vue` dan `LandingLayout.vue` lewat `whatsappUrl` (lihat M20). `npm run build` lulus. Suite dengan `INERTIA_SSR_ENABLED=false`: 205 test, 199 lulus, 6 gagal (M15 b), dijalankan dua kali dengan hasil sama; satu kali ada 7 gagal dengan satu test lain yang tidak terulang (kemungkinan M15 d, belum diselidiki). Belum dicek di browser.
+
+- Akun game di beranda ("Akun Game") tetap tampil walaupun game-nya nonaktif. `StorefrontController::home` tidak lagi memfilter `games.is_active` untuk akun. Karena halaman game nonaktif mengembalikan 404, `url` akun itu `null` dan `AccountCarousel.vue` menampilkan namanya tanpa link. Tombol WhatsApp tetap tampil. Tes: `StorefrontTest::test_home_lists_available_accounts_even_when_their_game_is_inactive`. Suite dengan `INERTIA_SSR_ENABLED=false`: 207 test, 201 lulus, 6 gagal (M15 b). Belum dicek di browser.
+
+- Header `AppLayout.vue` (halaman non-beranda): RIWAYAT dan KELUAR disamakan dengan link navigasi lain (teks mono, garis bawah saat hover). Tombol MASUK untuk tamu masih berbentuk kotak; belum diubah. `npm run build` lulus, belum dicek di browser.
+
+- `resources/js/pages/Error.vue` diubah gaya-nya, tetapi ternyata tidak pernah dirender: tidak ada `Inertia::render('Error')` di kode. Halaman error yang tampil ke user adalah Blade `resources/views/errors/*.blade.php` (layout `errors/layout.blade.php`). Teks "errors::404 / errors.layout" di screenshot berasal dari Debug Bar (`fruitcake/laravel-debugbar`) saat mode debug, bukan dari halaman itu sendiri. Keputusan PO (2026-11-30): error HTML diarahkan ke `Error.vue` (lihat entri berikutnya). Suite dengan `INERTIA_SSR_ENABLED=false`: 207 test, 201 lulus, 6 gagal (M15 b). `npm run build` lulus, belum dicek di browser.
+
+- Error HTML (403, 404, 419, 429, 500, 503) sekarang dirender lewat `Error.vue` oleh `$exceptions->respond()` di `bootstrap/app.php`. Request JSON dan 5xx saat `APP_DEBUG=true` tetap memakai respons asli Laravel supaya stack trace tetap terlihat. Blade `resources/views/errors/*.blade.php` tidak lagi dipakai untuk halaman HTML, tetapi file-nya belum dihapus. Tes: `StorefrontTest::test_missing_page_renders_inertia_error_page`. Suite dengan `INERTIA_SSR_ENABLED=false`: 208 test, 202 lulus, 6 gagal (M15 b). `npm run build` lulus, belum dicek di browser.
+- Teks "errors::404" dan "errors.layout" yang terlihat di halaman dev berasal dari Debug Bar (`fruitcake/laravel-debugbar`), hanya muncul saat debug aktif.
+
+- MASUK di header (`AppLayout.vue` dan `LandingLayout.vue`) disamakan dengan link navigasi lain: teks mono, garis bawah saat hover, tanpa kotak. Ini melengkapi perubahan RIWAYAT/KELUAR sebelumnya. `npm run build` lulus, belum dicek di browser.
+
+- `Error.vue`: konten dibuat rata kiri dengan tepi header dan footer (`max-w-2xl`, tanpa `mx-auto max-w-4xl` yang membuatnya bergeser ke tengah). `npm run build` lulus, belum dicek di browser. Halaman Riwayat (`Orders/Index.vue`, `max-w-4xl` di tengah) belum diubah dan mungkin perlu diselaraskan juga.
+
+- Logo di halaman error memakai huruf "Z" cadangan karena route yang tidak ada tidak melewati middleware `HandleInertiaRequests`, sehingga `logoUrl`, `appName`, dan `links` tidak terkirim. Diperbaiki dengan `Inertia::share(app(HandleInertiaRequests::class)->share($request))` di handler error (`bootstrap/app.php`). Tes error page dan suite (208 test, 202 lulus, 6 gagal, M15 b) diulang. Belum dicek di browser.
+
+- Subtitle "Top up game & akun" di logo header dihapus (`AppLayout.vue`). Header beranda (`LandingLayout.vue`) memang sudah tanpa subtitle. Subtitle "Menu" di overlay mobile tidak diubah. `npm run build` lulus, belum dicek di browser.
+
+- Footer di `AppLayout.vue` dibuat menempel di bawah layar (root `flex min-h-screen flex-col`, `main` `flex-1`). Sebelumnya footer naik ke bawah konten pendek seperti halaman error. Berlaku untuk semua halaman yang memakai `AppLayout`. `npm run build` lulus, belum dicek di browser.
+
+- Akses lewat ngrok (`APP_URL` = domain ngrok) gagal memuat `app.css`/`app.js` dari `[::1]:5173` karena `public/hot` masih ada. File itu dihapus, sehingga Laravel memuat aset dari `public/build` (hasil `npm run build` terakhir). Catatan: `npm run dev` atau `composer run dev` membuat `public/hot` lagi, dan setelah itu ngrok gagal lagi sampai file itu dihapus. Setelah mengubah frontend, jalankan `npm run build`.
+
+### 2026-11-30 — Review UI/UX storefront
+
+- Review UI/UX atas perubahan storefront yang belum di-commit (beranda, layout, Cek Pesanan, halaman error, carousel akun). Acuan: skill `ui-ux-pro-max` (domain `ux`) dan pedoman `carousel` dari `modern-web-guidance`. Tidak memakai `--design-system` karena tema token di `resources/css/app.css` sudah ada.
+- `AccountCarousel.vue`: gambar akun yang juga tautan kini `tabindex="-1"` dan `aria-hidden="true"`, jadi tautan judul jadi satu-satunya tab stop yang bernama (M21). Tombol "Beli via WhatsApp" `min-h-9` → `min-h-11`. Scroll tombol panah memakai `smooth` hanya bila `prefers-reduced-motion: no-preference`.
+- `AppLayout.vue`: link Cek pesanan (header dan bottom nav) kini `Link` dengan status aktif dan `aria-current="page"` di halaman Cek Pesanan. Beranda juga diberi `aria-current="page"` di header dan bottom nav.
+- Belum (ditunda): link "Cek pesanan" di `LandingLayout.vue` dan footer masih `<a>` (muat ulang penuh). Slide carousel belum diberi label "1 dari N" dan status region. Menu mobile belum punya focus trap. Masalah M22 dan M23 dicatat, belum diperbaiki.
+- Verifikasi: `npm run build` lulus. Suite dengan `INERTIA_SSR_ENABLED=false`: 208 test, 202 lulus, 6 gagal (M15 b). Tidak ada tes baru: atribut aria dan `tabindex` tidak terbaca oleh `assertInertia`. **Belum dicek di browser.**
+
+### 2026-11-30 — Kontras teks storefront
+
+- Teks `#f4f6fb` di atas merah brand (`bg-brand`, dipakai tombol primer, tab kategori terpilih, nomor langkah, logo cadangan, dan skip link) hanya 4.17:1, di bawah 4.5:1 (WCAG AA). Diperbaiki di satu tempat: `--color-text` di `resources/css/app.css` menjadi `#ffffff` (4.51:1). Warna merah tetap. Jika ingin margin lebih lega, `--color-brand` perlu lebih gelap (keputusan desain, belum dilakukan).
+- Hover tombol "Beli via WhatsApp" (`AccountCarousel.vue`) memakai `brand-highlight` dengan teks putih (2.96:1). Sekarang `brand-hover` (6.64:1), sama dengan `BaseButton`.
+- Placeholder input (`BaseInput.vue`) `text-muted/70` (4.23–4.33:1) → `text-muted` (7.58–7.98:1).
+- Tidak diubah: teks `text-muted`, `text-text/70`–`/80`, `text-brand-highlight`, dan warna status sudah di atas 4.5:1. Batas input tidak diubah (M24).
+- Verifikasi: rasio dihitung dari token dan hex. `npm run build` lulus. Suite dengan `INERTIA_SSR_ENABLED=false`: 208 test, 202 lulus, 6 gagal (M15 b). Tes admin warna (`test_admin_login_page_uses_the_landing_colors_in_dark_mode`) tetap lulus. **Belum dicek di browser.**
+
+### 2026-11-30 — Harga storefront putih
+
+- Harga (Rp) memakai `brand-highlight` (`#ff2bd6`), yang 5.5–6.3:1 di atas latar gelap. Diganti putih: token `--color-price` di `resources/css/app.css` bernilai `#ffffff` (sama dengan `--color-text`, di atas latar gelap sekitar 17–20:1). Pink versi sebelumnya (`#ff6fea`) hanya lebih terang, tetap pink. Dipakai di harga flash sale (`Home.vue`), harga produk, total ringkasan, dan total bar bawah HP (`Game.vue`), harga akun (`AccountCarousel.vue`), serta total di `Invoice.vue` dan `Orders/Index.vue`.
+- Tidak diubah: harga coret abu-abu (sudah 7.5:1+), badge diskon, dan ukuran teks 11px (masalah ukuran, bukan kontras).
+- Verifikasi: `npm run build` lulus. Suite dengan `INERTIA_SSR_ENABLED=false`: 208 test, 202 lulus, 6 gagal (M15 b). **Belum dicek di browser.**
+
+### 2026-11-30 — Invoice: chip status dan salin nomor invoice dihapus
+
+- `Invoice.vue`: chip status di header dan tombol Salin di samping nomor invoice dihapus, beserta import `StatusBadge` yang tidak terpakai di halaman ini. Status tetap terlihat lewat langkah progres, dan untuk status akhir lewat alert.
+- Dipertahankan: Salin untuk kode pembayaran (VA, kode yang harus diketik bila tidak pakai QR) dan Salin untuk nomor referensi (SN). Chip status di daftar riwayat (`Orders/Index.vue`) juga dipertahankan karena di sana itu satu-satunya status per pesanan.
+- Verifikasi: `npm run build` lulus. Suite dengan `INERTIA_SSR_ENABLED=false`: 208 test, 202 lulus, 6 gagal (M15 b). **Belum dicek di browser.**
+- Catatan: pada status `pending`, label "Menunggu pembayaran" tidak lagi tampil di invoice (hanya langkah progres dan "Bayar sebelum"). Jika itu kurang jelas, perlu label baru.
+
+### 2026-11-30 — Chip "Proses otomatis" dan "Pembayaran aman" di halaman game dihapus
+
+- `Game.vue`: dua `BaseBadge` di bawah nama game (permintaan user, dari screenshot) dihapus beserta import `BaseBadge` yang tidak terpakai lagi di halaman itu.
+- Catatan: "Pembayaran aman" dan "Proses otomatis" adalah sinyal kepercayaan. Dihapus atas keputusan user; jika nanti dibutuhkan lagi, ditaruh di tempat lain.
+- Verifikasi: `npm run build` lulus. Suite dengan `INERTIA_SSR_ENABLED=false`: 208 test, 202 lulus, 6 gagal (M15 b). **Belum dicek di browser.**
+
+### 2026-11-30 — Ukuran harga item diperbesar
+
+- Harga item naik dari `text-sm` ke `text-base` (16px) di kartu flash sale (`Home.vue`), kartu produk (`Game.vue`), dan kartu akun (`AccountCarousel.vue`). Total dan harga coret tidak diubah.
+- Verifikasi: `npm run build` lulus. Suite dengan `INERTIA_SSR_ENABLED=false`: 208 test, 202 lulus, 6 gagal (M15 b). **Belum dicek di browser.**
+
+### 2026-11-30 — Validasi saat Beli ditekan, bukan saat checkout
+
+- Tombol Beli Sekarang (`Game.vue`, desktop dan bar bawah HP) tidak lagi dinonaktifkan saat field belum lengkap. Saat ditekan, `missingFieldErrors()` memeriksa item, ID (dan zona bila diminta), metode bayar, WhatsApp, dan centang konfirmasi ID. Pesan galat tampil di field masing-masing, dan field pertama yang salah mendapat fokus (jika field itu `BaseInput`). Dialog cek nickname tidak terbuka selama ada galat.
+- Galat hilang saat field yang bersangkutan diubah. Galat dari server (checkout) tetap ditangani seperti sebelumnya.
+- Verifikasi: `npm run build` lulus. Suite dengan `INERTIA_SSR_ENABLED=false`: 208 test, 202 lulus, 6 gagal (M15 b). Tidak ada test JS di proyek ini, jadi perilaku ini belum diuji. **Belum dicek di browser.**
+
+### 2026-11-30 — Footer AppLayout jadi satu paragraf
+
+- `AppLayout.vue`: footer (halaman selain beranda) kini satu paragraf: deskripsi singkat, hak cipta, dan nama toko. Kolom logo dan daftar "Menu" (Beranda, Cek pesanan) dihapus karena menduplikasi header dan bottom nav. `pb-16 md:pb-0` pada footer dipertahankan agar tidak tertutup bottom nav di HP.
+- Footer beranda (`LandingLayout.vue`) juga satu paragraf (permintaan user 2026-11-30, "boleh gas"): tiga kolom (logo, Navigasi, Informasi) dan baris hak cipta digabung. Link WhatsApp tetap ada di header dan menu mobile.
+- Verifikasi: `npm run build` lulus. Suite dengan `INERTIA_SSR_ENABLED=false`: 208 test, 202 lulus, 6 gagal (M15 b). **Belum dicek di browser.**
 
 ## 7. Pekerjaan Berikutnya
 

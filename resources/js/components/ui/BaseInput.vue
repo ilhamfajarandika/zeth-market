@@ -30,7 +30,7 @@ const inputId = id ?? generatedId;
             v-model="model"
             v-bind="$attrs"
             :aria-invalid="error ? 'true' : undefined"
-            class="focus-ring w-full rounded-md border bg-ground px-3 py-2.5 text-sm text-text placeholder:text-muted/70 transition-colors"
+            class="focus-ring w-full rounded-md border bg-ground px-3 py-2.5 text-sm text-text placeholder:text-muted transition-colors"
             :class="error ? 'border-danger focus:border-danger' : 'border-border focus:border-brand-highlight'"
         />
         <p v-if="error" class="text-xs text-danger">{{ error }}</p>

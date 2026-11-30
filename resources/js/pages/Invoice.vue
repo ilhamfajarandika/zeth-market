@@ -2,7 +2,6 @@
 import { Head, Link, usePoll } from '@inertiajs/vue3';
 import { computed, watch } from 'vue';
 import CopyButton from '../components/CopyButton.vue';
-import StatusBadge from '../components/StatusBadge.vue';
 import BaseAlert from '../components/ui/BaseAlert.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
 import BaseCard from '../components/ui/BaseCard.vue';
@@ -46,10 +45,8 @@ const details = computed(() =>
                         <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-muted">Nomor invoice</p>
                         <div class="mt-1.5 flex flex-wrap items-center gap-2.5">
                             <h1 class="font-mono text-xl font-bold tracking-wide sm:text-2xl">{{ order.invoice }}</h1>
-                            <CopyButton :text="order.invoice" />
                         </div>
                     </div>
-                    <StatusBadge :status="order.status" />
                 </div>
 
                 <ol v-if="currentStep !== null" class="mt-6 grid grid-cols-4 gap-2">
@@ -86,7 +83,7 @@ const details = computed(() =>
                     </div>
                     <div class="flex justify-between gap-4 border-t border-border pt-3 text-base font-bold">
                         <dt class="font-display">Total</dt>
-                        <dd class="font-mono text-brand-highlight">{{ order.total }}</dd>
+                        <dd class="font-mono text-price">{{ order.total }}</dd>
                     </div>
                 </dl>
             </BaseCard>

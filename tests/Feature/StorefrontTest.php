@@ -11,7 +11,6 @@ use App\Models\Order;
 use App\Models\Product;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Number;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -113,6 +112,34 @@ class StorefrontTest extends TestCase
             ->assertSee('"logout"', false)
             ->assertDontSee('filament.admin', false)
             ->assertDontSee('webhook.', false);
+    }
+
+    public function test_order_lookup_page_is_separate_from_home(): void
+    {
+        $this->get(route('cek-pesanan'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->component('CekPesanan'));
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertDontSee('invoice-number', false);
+    }
+
+    public function test_missing_page_renders_inertia_error_page(): void
+    {
+        $this->get('/halaman-tidak-ada')
+            ->assertNotFound()
+            ->assertInertia(fn ($page) => $page->component('Error')->where('status', 404));
+    }
+
+    public function test_home_lists_available_accounts_even_when_their_game_is_inactive(): void
+    {
+        $game = Game::factory()->create(['is_active' => false]);
+        GameAccount::factory()->for($game)->create(['status' => AccountStatus::Available, 'name' => 'Akun Tersembunyi']);
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('Akun Tersembunyi');
     }
 
     public function test_game_page_lists_only_available_accounts(): void

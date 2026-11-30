@@ -1,9 +1,8 @@
 <script setup>
 import { Head, Link, router, useForm, useHttp, usePage } from '@inertiajs/vue3';
-import { computed, shallowRef, useTemplateRef, watch } from 'vue';
+import { computed, nextTick, shallowRef, useTemplateRef, watch } from 'vue';
 import GameCover from '../components/GameCover.vue';
 import BaseAlert from '../components/ui/BaseAlert.vue';
-import BaseBadge from '../components/ui/BaseBadge.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
 import BaseCard from '../components/ui/BaseCard.vue';
 import BaseCheckbox from '../components/ui/BaseCheckbox.vue';
@@ -76,6 +75,14 @@ watch(
     ([whatsapp, email, idConfirmed]) => saveContact({ whatsapp, email, id_confirmed: idConfirmed }),
 );
 
+// Pesan galat hilang begitu field diubah, tidak menunggu tombol Beli ditekan lagi.
+['target_user_id', 'target_zone_id', 'whatsapp', 'id_confirmed'].forEach((field) =>
+    watch(
+        () => form[field],
+        () => form.clearErrors(field),
+    ),
+);
+
 const isLoadingChannels = shallowRef(false);
 
 const selectedProduct = computed(() => allProducts.find((product) => product.id === form.product_id) ?? null);
@@ -88,18 +95,21 @@ const channelGroups = computed(() =>
         .filter((group) => group.channels.length > 0),
 );
 
-const canCheckout = computed(
-    () =>
-        selectedProduct.value !== null &&
-        selectedChannel.value !== null &&
-        form.target_user_id.trim() !== '' &&
-        (!game.requiresZoneId || form.target_zone_id.trim() !== '') &&
-        form.whatsapp.trim() !== '' &&
-        form.id_confirmed &&
-        !form.processing &&
-        !nicknameHttp.processing &&
-        !isLoadingChannels.value,
-);
+const isBuying = computed(() => form.processing || nicknameHttp.processing || isLoadingChannels.value);
+
+// Validasi dijalankan saat Beli ditekan (tombol tidak dinonaktifkan), supaya pembeli tahu field mana yang kurang.
+function missingFieldErrors() {
+    const errors = {
+        product_id: selectedProduct.value ? null : 'Pilih item top up dulu.',
+        target_user_id: form.target_user_id.trim() ? null : `${game.userIdLabel} wajib diisi.`,
+        target_zone_id: game.requiresZoneId && !form.target_zone_id.trim() ? `${game.zoneIdLabel} wajib diisi.` : null,
+        payment_method: selectedChannel.value ? null : 'Pilih metode pembayaran dulu.',
+        whatsapp: form.whatsapp.trim() ? null : 'Nomor WhatsApp wajib diisi.',
+        id_confirmed: form.id_confirmed ? null : 'Centang konfirmasi ID dulu.',
+    };
+
+    return Object.fromEntries(Object.entries(errors).filter(([, message]) => message));
+}
 
 function selectProduct(product) {
     if (isSelected(product)) {
@@ -139,7 +149,15 @@ const buyButtonLabel = computed(() => {
 });
 
 async function submit() {
-    if (!canCheckout.value) {
+    const errors = missingFieldErrors();
+
+    form.clearErrors();
+
+    if (Object.keys(errors).length) {
+        form.setError(errors);
+        await nextTick();
+        document.querySelector('[aria-invalid="true"]')?.focus();
+
         return;
     }
 
@@ -211,10 +229,6 @@ function channelCardClass(channel) {
                     <h1 class="mt-2 truncate font-display text-2xl font-bold tracking-tight sm:text-3xl">{{ game.name }}
                     </h1>
                     <p class="mt-0.5 font-mono text-xs uppercase tracking-[0.12em] text-muted">{{ game.publisher }}</p>
-                    <div class="mt-3 flex flex-wrap gap-2">
-                        <BaseBadge variant="success">Proses otomatis</BaseBadge>
-                        <BaseBadge variant="neutral">Pembayaran aman</BaseBadge>
-                    </div>
                 </div>
             </div>
         </section>
@@ -258,7 +272,7 @@ function channelCardClass(channel) {
                                 <span v-if="product.strikePrice"
                                     class="mt-1.5 font-mono text-xs text-muted line-through">{{ product.strikePrice
                                     }}</span>
-                                <span class="mt-1 font-mono text-sm font-bold text-brand-highlight">{{ product.price
+                                <span class="mt-1 font-mono text-base font-bold text-price">{{ product.price
                                     }}</span>
 
                                 <svg v-if="isSelected(product)" aria-hidden="true"
@@ -368,12 +382,12 @@ function channelCardClass(channel) {
                         </div>
                         <div class="flex justify-between gap-4 border-t border-border pt-3">
                             <dt class="font-medium">Total</dt>
-                            <dd class="text-right font-mono font-bold text-brand-highlight">{{ selectedChannel?.total ??
+                            <dd class="text-right font-mono font-bold text-price">{{ selectedChannel?.total ??
                                 '-' }}</dd>
                         </div>
                     </dl>
 
-                    <BaseButton type="submit" :disabled="!canCheckout" block size="lg" class="mt-5">
+                    <BaseButton type="submit" :disabled="isBuying" block size="lg" class="mt-5">
                         {{ buyButtonLabel }}
                     </BaseButton>
                 </BaseCard>
@@ -385,10 +399,10 @@ function channelCardClass(channel) {
                         <p class="truncate text-xs text-muted">
                             {{ selectedProduct ? [selectedProduct.name, selectedChannel?.name].filter(Boolean).join(' · ') : 'Belum pilih item' }}
                         </p>
-                        <p class="font-mono text-sm font-bold text-brand-highlight">{{ selectedChannel?.total ??
+                        <p class="font-mono text-sm font-bold text-price">{{ selectedChannel?.total ??
                             selectedProduct?.price ?? '-' }}</p>
                     </div>
-                    <BaseButton type="submit" :disabled="!canCheckout" size="md" class="shrink-0">
+                    <BaseButton type="submit" :disabled="isBuying" size="md" class="shrink-0">
                         {{ buyButtonLabel }}
                     </BaseButton>
                 </div>
@@ -429,7 +443,7 @@ function channelCardClass(channel) {
                     </div>
                     <div class="flex justify-between gap-4 border-t border-border pt-2.5">
                         <dt class="font-medium">Total</dt>
-                        <dd class="text-right font-mono font-bold text-brand-highlight">{{ selectedChannel?.total ?? '-'
+                        <dd class="text-right font-mono font-bold text-price">{{ selectedChannel?.total ?? '-'
                             }}</dd>
                     </div>
                 </dl>
