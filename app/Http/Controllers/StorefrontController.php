@@ -11,9 +11,11 @@ use App\Models\GameAccount;
 use App\Models\Order;
 use App\Models\Product;
 use App\Services\Payment\DuitkuService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Number;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -44,9 +46,11 @@ class StorefrontController extends Controller
 
         $flashSaleProducts = Product::query()
             ->active()
+            ->flashSale()
             ->whereHas('game', fn ($query) => $query->where('is_active', true))
             ->with('game')
-            ->orderByRaw('CASE WHEN strike_price IS NOT NULL AND strike_price > price THEN 0 ELSE 1 END')
+            ->orderByRaw('CASE WHEN flash_sale_until IS NULL THEN 1 ELSE 0 END')
+            ->orderBy('flash_sale_until')
             ->orderBy('price')
             ->limit(8)
             ->get()
@@ -64,6 +68,7 @@ class StorefrontController extends Controller
                     'price' => $this->rupiah($product->price),
                     'strikePrice' => $hasStrikePrice ? $this->rupiah($product->strike_price) : null,
                     'discountPercent' => $discountPercent,
+                    'flashSaleUntil' => $product->flash_sale_until?->toIso8601String(),
                     'url' => route('game.show', ['game' => $product->game, 'product' => $product->id]),
                 ];
             })
@@ -85,6 +90,7 @@ class StorefrontController extends Controller
                     'gameName' => $account->game->name,
                     'gameThumbnailUrl' => $account->game->thumbnail ? Storage::disk('public')->url($account->game->thumbnail) : null,
                     'photoUrl' => $images[0] ?? null,
+                    'images' => $images,
                     'price' => $this->rupiah($account->price),
                     'publicInfo' => $account->public_info,
                     'url' => route('game.show', $account->game),
@@ -103,6 +109,28 @@ class StorefrontController extends Controller
             'flashSaleProducts' => $flashSaleProducts,
             'availableAccounts' => $availableAccounts,
         ]);
+    }
+
+    public function lookupInvoice(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'invoice' => ['required', 'string', 'max:50', 'regex:/^[A-Za-z0-9-]+$/'],
+        ], [
+            'invoice.required' => 'Nomor invoice wajib diisi.',
+            'invoice.max' => 'Nomor invoice terlalu panjang.',
+            'invoice.regex' => 'Format nomor invoice hanya boleh berisi huruf, angka, dan tanda hubung.',
+        ]);
+
+        $invoiceNumber = strtoupper(trim($validated['invoice']));
+        $order = Order::query()->where('invoice', $invoiceNumber)->first();
+
+        if (! $order) {
+            throw ValidationException::withMessages([
+                'invoice' => "Pesanan dengan invoice {$invoiceNumber} tidak ditemukan.",
+            ]);
+        }
+
+        return redirect()->route('invoice.show', $order);
     }
 
     public function game(Request $request, Game $game, DuitkuService $duitku): Response

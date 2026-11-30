@@ -12,7 +12,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable([
     'game_id', 'name', 'group',
-    'supplier', 'supplier_sku', 'base_price', 'price', 'strike_price', 'is_active',
+    'supplier', 'supplier_sku', 'base_price', 'price', 'strike_price',
+    'is_flash_sale', 'flash_sale_until', 'is_active',
 ])]
 class Product extends Model
 {
@@ -28,6 +29,8 @@ class Product extends Model
             'base_price' => 'integer',
             'price' => 'integer',
             'strike_price' => 'integer',
+            'is_flash_sale' => 'boolean',
+            'flash_sale_until' => 'datetime',
             'is_active' => 'boolean',
         ];
     }
@@ -63,5 +66,19 @@ class Product extends Model
     protected function active(Builder $query): void
     {
         $query->where('is_active', true)->orderBy('price');
+    }
+
+    /**
+     * @param  Builder<Product>  $query
+     */
+    #[Scope]
+    protected function flashSale(Builder $query): void
+    {
+        $query
+            ->where('is_flash_sale', true)
+            ->where(function (Builder $subQuery): void {
+                $subQuery->whereNull('flash_sale_until')
+                    ->orWhere('flash_sale_until', '>', now());
+            });
     }
 }

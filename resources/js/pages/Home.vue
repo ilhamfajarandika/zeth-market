@@ -1,6 +1,6 @@
 <script setup>
-import { Head, Link, router, usePage } from '@inertiajs/vue3';
-import { computed, shallowRef } from 'vue';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
+import { computed, onBeforeUnmount, onMounted, shallowRef } from 'vue';
 import AccountCarousel from '../components/AccountCarousel.vue';
 import BannerSlideshow from '../components/BannerSlideshow.vue';
 import GameCover from '../components/GameCover.vue';
@@ -23,8 +23,58 @@ const ALL_CATEGORIES = 'all';
 
 const query = shallowRef('');
 const activeCategory = shallowRef(ALL_CATEGORIES);
-const invoiceNumber = shallowRef('');
-const invoiceMessage = shallowRef('');
+const invoiceForm = useForm({
+    invoice: '',
+});
+const nowMs = shallowRef(Date.now());
+let countdownTimer = null;
+
+onMounted(() => {
+    countdownTimer = window.setInterval(() => {
+        nowMs.value = Date.now();
+    }, 1000);
+});
+
+onBeforeUnmount(() => {
+    if (countdownTimer !== null) {
+        window.clearInterval(countdownTimer);
+        countdownTimer = null;
+    }
+});
+
+function formatCountdown(isoString) {
+    if (!isoString) {
+        return null;
+    }
+
+    const diffSeconds = Math.floor((Date.parse(isoString) - nowMs.value) / 1000);
+
+    if (Number.isNaN(diffSeconds) || diffSeconds <= 0) {
+        return null;
+    }
+
+    const days = Math.floor(diffSeconds / 86400);
+    const hours = Math.floor((diffSeconds % 86400) / 3600);
+    const minutes = Math.floor((diffSeconds % 3600) / 60);
+    const seconds = diffSeconds % 60;
+    const pad = (value) => String(value).padStart(2, '0');
+    const time = `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
+
+    return days > 0 ? `${days}h ${time}` : time;
+}
+
+const flashSaleCountdown = computed(() => {
+    const activeEndTimes = flashSaleProducts
+        .map((item) => Date.parse(item.flashSaleUntil))
+        .filter((timestamp) => !Number.isNaN(timestamp) && timestamp > nowMs.value)
+        .sort((a, b) => a - b);
+
+    if (!activeEndTimes.length) {
+        return null;
+    }
+
+    return formatCountdown(new Date(activeEndTimes[0]).toISOString());
+});
 
 const categoryTabs = computed(() => [{ slug: ALL_CATEGORIES, name: 'Semua' }, ...categories]);
 
@@ -100,15 +150,29 @@ function resetFilters() {
 }
 
 function lookupInvoice() {
-    const invoice = invoiceNumber.value.trim().toUpperCase();
+    invoiceForm.clearErrors('invoice');
+    const invoice = invoiceForm.invoice.trim().toUpperCase();
 
     if (!invoice) {
-        invoiceMessage.value = 'Masukkan nomor invoice terlebih dahulu.';
+        invoiceForm.setError('invoice', 'Nomor invoice wajib diisi.');
 
         return;
     }
 
-    invoiceMessage.value = '';
+    if (!/^[A-Z0-9-]{4,50}$/.test(invoice)) {
+        invoiceForm.setError('invoice', 'Format nomor invoice minimal 4 karakter huruf, angka, atau tanda hubung.');
+
+        return;
+    }
+
+    invoiceForm.invoice = invoice;
+
+    if (links.value.invoiceLookup) {
+        invoiceForm.post(links.value.invoiceLookup, { preserveScroll: true });
+
+        return;
+    }
+
     router.visit(`${links.value.invoiceBase}/${encodeURIComponent(invoice)}`);
 }
 </script>
@@ -155,20 +219,28 @@ function lookupInvoice() {
                             Masukkan nomor invoice untuk memantau status proses dan bukti bayar.
                         </p>
 
-                        <form class="mt-4 flex flex-col gap-2.5" @submit.prevent="lookupInvoice">
+                        <form class="mt-4 flex flex-col gap-2.5" novalidate @submit.prevent="lookupInvoice">
                             <label class="sr-only" for="invoice-number">Nomor invoice</label>
                             <input
                                 id="invoice-number"
-                                v-model="invoiceNumber"
+                                v-model="invoiceForm.invoice"
                                 type="text"
                                 autocomplete="off"
+                                maxlength="50"
                                 placeholder="INV261128ABCD1234"
-                                class="focus-ring h-11 w-full rounded-md border border-border bg-ground px-3.5 font-mono text-sm tracking-[0.06em] text-text uppercase placeholder:text-muted placeholder:normal-case focus:border-brand-highlight"
+                                :aria-invalid="Boolean(invoiceForm.errors.invoice)"
+                                class="focus-ring h-11 w-full rounded-md border bg-ground px-3.5 font-mono text-sm tracking-[0.06em] text-text uppercase placeholder:text-muted placeholder:normal-case focus:border-brand-highlight"
+                                :class="invoiceForm.errors.invoice ? 'border-danger' : 'border-border'"
+                                @input="invoiceForm.clearErrors('invoice')"
                             />
-                            <BaseButton type="submit" block size="lg">Cek Pesanan</BaseButton>
+                            <BaseButton type="submit" block size="lg" :disabled="invoiceForm.processing">
+                                {{ invoiceForm.processing ? 'Mencari…' : 'Cek Pesanan' }}
+                            </BaseButton>
                         </form>
 
-                        <p v-if="invoiceMessage" aria-live="polite" class="mt-2 text-xs text-danger">{{ invoiceMessage }}</p>
+                        <p v-if="invoiceForm.errors.invoice" aria-live="polite" class="mt-2 text-xs text-danger">
+                            {{ invoiceForm.errors.invoice }}
+                        </p>
                     </div>
 
                     <dl class="mt-4 grid grid-cols-2 gap-3 border-t border-border pt-3 text-xs">
@@ -184,10 +256,20 @@ function lookupInvoice() {
         <!-- 2. Flash Sale: pita surface penuh yang kontras dengan ground -->
         <section v-if="flashSaleProducts.length" id="flash-sale" aria-labelledby="flash-sale-title" class="scroll-mt-32 border-y border-border bg-surface py-8 sm:py-10">
             <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                <div class="mb-5 flex items-end justify-between gap-4">
-                    <div>
-                        <p class="font-mono text-[10px] uppercase tracking-[0.18em] text-brand-highlight">Promo Aktif</p>
-                        <h2 id="flash-sale-title" class="mt-1 font-display text-xl font-bold tracking-tight sm:text-2xl">Flash Sale</h2>
+                <div class="mb-5 flex flex-wrap items-end justify-between gap-4">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <div>
+                            <p class="font-mono text-[10px] uppercase tracking-[0.18em] text-brand-highlight">Promo Aktif</p>
+                            <h2 id="flash-sale-title" class="mt-1 font-display text-xl font-bold tracking-tight sm:text-2xl">Flash Sale</h2>
+                        </div>
+                        <div
+                            v-if="flashSaleCountdown"
+                            class="inline-flex items-center gap-2 rounded-md border border-brand/40 bg-ground px-3 py-1.5 font-mono text-xs tabular-nums text-text"
+                            aria-label="Sisa waktu Flash Sale"
+                        >
+                            <span class="text-[10px] uppercase tracking-[0.12em] text-muted">Berakhir</span>
+                            <span class="font-bold text-brand-highlight">{{ flashSaleCountdown }}</span>
+                        </div>
                     </div>
                     <a href="#katalog" class="focus-ring inline-flex min-h-11 shrink-0 items-center font-mono text-[11px] uppercase tracking-[0.14em] text-muted transition-colors hover:text-text">
                         Semua game →
@@ -228,6 +310,12 @@ function lookupInvoice() {
                                 <p class="font-mono text-sm font-bold text-brand-highlight">{{ item.price }}</p>
                                 <p v-if="item.strikePrice" class="font-mono text-[11px] text-muted line-through">{{ item.strikePrice }}</p>
                             </div>
+                            <p
+                                v-if="formatCountdown(item.flashSaleUntil)"
+                                class="mt-1 font-mono text-[10px] tabular-nums text-muted"
+                            >
+                                Sisa {{ formatCountdown(item.flashSaleUntil) }}
+                            </p>
                         </div>
                     </Link>
                 </div>
@@ -268,8 +356,8 @@ function lookupInvoice() {
             </div>
         </section>
 
-        <!-- 4. Katalog Game: direktori fungsional ringkas (list-tile, berbeda dari poster Most Searched) -->
-        <section id="katalog" aria-labelledby="katalog-title" class="scroll-mt-32 border-t border-border py-10 sm:py-12">
+        <!-- 4. Katalog Game: direktori fungsional ringkas di atas pita surface -->
+        <section id="katalog" aria-labelledby="katalog-title" class="scroll-mt-32 border-t border-border bg-surface py-10 sm:py-12">
             <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                 <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                     <div>
@@ -290,7 +378,7 @@ function lookupInvoice() {
                             autocomplete="off"
                             spellcheck="false"
                             placeholder="Cari game atau publisher"
-                            class="focus-ring h-11 w-full rounded-md border border-border bg-surface pr-3 pl-9 text-sm text-text placeholder:text-muted focus:border-brand-highlight"
+                            class="focus-ring h-11 w-full rounded-md border border-border bg-ground pr-3 pl-9 text-sm text-text placeholder:text-muted focus:border-brand-highlight"
                         />
                     </label>
                 </div>
@@ -318,7 +406,7 @@ function lookupInvoice() {
                         v-for="game in filteredGames"
                         :key="game.slug"
                         :href="game.url"
-                        class="focus-ring group flex items-center gap-3.5 rounded-md border border-border bg-surface p-2.5 transition-colors hover:border-brand-highlight"
+                        class="focus-ring group flex items-center gap-3.5 rounded-md border border-border bg-ground p-2.5 transition-colors hover:border-brand-highlight"
                     >
                         <GameCover :game="game" class="size-14 shrink-0 rounded-sm" />
                         <div class="min-w-0 flex-1">
@@ -346,8 +434,8 @@ function lookupInvoice() {
             </div>
         </section>
 
-        <!-- 5. Akun game dijual: pita showcase horizontal -->
-        <section v-if="accountSlides.length" id="akun-game" aria-labelledby="akun-game-title" class="scroll-mt-32 border-y border-border bg-surface py-10 sm:py-12">
+        <!-- 5. Akun game dijual: pita surface-raised agar kontras dengan katalog -->
+        <section v-if="accountSlides.length" id="akun-game" aria-labelledby="akun-game-title" class="scroll-mt-32 border-y border-border bg-surface-raised py-10 sm:py-12">
             <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                 <div class="mb-6 flex items-end justify-between gap-4">
                     <div>

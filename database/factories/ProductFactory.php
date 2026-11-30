@@ -28,6 +28,8 @@ class ProductFactory extends Factory
             'supplier_sku' => fake()->unique()->bothify('SKU-####??'),
             'base_price' => $basePrice,
             'price' => (int) round($basePrice * 1.05),
+            'is_flash_sale' => false,
+            'flash_sale_until' => null,
             'is_active' => true,
         ];
     }

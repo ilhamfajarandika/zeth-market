@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Products\Schemas;
 
 use App\Models\MeloProduct;
 use App\Models\Product;
+use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -77,6 +78,15 @@ class ProductForm
                     ->integer()
                     ->minValue(0)
                     ->prefix('Rp'),
+                Toggle::make('is_flash_sale')
+                    ->label('Tampilkan di Flash Sale')
+                    ->live()
+                    ->default(false),
+                DateTimePicker::make('flash_sale_until')
+                    ->label('Flash Sale berakhir')
+                    ->helperText('Kosongkan jika promo Flash Sale berjalan tanpa batas waktu.')
+                    ->visible(fn (Get $get): bool => (bool) $get('is_flash_sale'))
+                    ->native(false),
                 Toggle::make('is_active')
                     ->label('Aktif')
                     ->default(true),

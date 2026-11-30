@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::controller(StorefrontController::class)->group(function () {
     Route::get('/', 'home')->name('home');
+    Route::post('/invoice/lookup', 'lookupInvoice')->middleware('throttle:20,1')->name('invoice.lookup');
     Route::get('/game/{game}', 'game')->name('game.show');
     Route::get('/invoice/{order}', 'invoice')->name('invoice.show');
 });

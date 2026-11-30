@@ -15,6 +15,22 @@ const form = useForm({
 });
 
 function submit() {
+    form.clearErrors();
+
+    const email = form.email.trim();
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        form.setError('email', 'Masukkan alamat email yang valid.');
+
+        return;
+    }
+
+    if (!form.password) {
+        form.setError('password', 'Password wajib diisi.');
+
+        return;
+    }
+
+    form.email = email;
     form.post(page.props.links.login, {
         onFinish: () => form.reset('password'),
     });

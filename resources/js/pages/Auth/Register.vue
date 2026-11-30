@@ -16,6 +16,45 @@ const form = useForm({
 });
 
 function submit() {
+    form.clearErrors();
+
+    const name = form.name.trim();
+    const email = form.email.trim();
+    const whatsapp = form.whatsapp.trim();
+
+    if (!name) {
+        form.setError('name', 'Nama wajib diisi.');
+
+        return;
+    }
+
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        form.setError('email', 'Masukkan alamat email yang valid.');
+
+        return;
+    }
+
+    if (whatsapp && !/^[0-9+\-\s]{8,20}$/.test(whatsapp)) {
+        form.setError('whatsapp', 'Format nomor WhatsApp tidak valid. Contoh: 081234567890.');
+
+        return;
+    }
+
+    if (form.password.length < 8) {
+        form.setError('password', 'Password minimal 8 karakter.');
+
+        return;
+    }
+
+    if (form.password !== form.password_confirmation) {
+        form.setError('password_confirmation', 'Konfirmasi password tidak cocok.');
+
+        return;
+    }
+
+    form.name = name;
+    form.email = email;
+    form.whatsapp = whatsapp;
     form.post(page.props.links.register, {
         onFinish: () => form.reset('password', 'password_confirmation'),
     });

@@ -105,6 +105,50 @@ class StorefrontTest extends TestCase
             ->assertSee('apple-touch-icon.png', false);
     }
 
+    public function test_home_lists_only_active_flash_sale_products_before_expiry(): void
+    {
+        $game = Game::factory()->create(['is_active' => true]);
+        $activeFlash = Product::factory()->for($game)->create([
+            'name' => '86 Diamonds Promo',
+            'price' => 19000,
+            'strike_price' => 25000,
+            'is_flash_sale' => true,
+            'flash_sale_until' => now()->addHours(4),
+        ]);
+        Product::factory()->for($game)->create([
+            'name' => 'Regular Product',
+            'is_flash_sale' => false,
+        ]);
+        Product::factory()->for($game)->create([
+            'name' => 'Expired Flash',
+            'is_flash_sale' => true,
+            'flash_sale_until' => now()->subMinute(),
+        ]);
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Home')
+                ->has('flashSaleProducts', 1)
+                ->where('flashSaleProducts.0.id', $activeFlash->id)
+                ->where('flashSaleProducts.0.discountPercent', 24)
+                ->where('flashSaleProducts.0.flashSaleUntil', fn (?string $until): bool => filled($until)));
+    }
+
+    public function test_invoice_lookup_validates_and_redirects_to_existing_order(): void
+    {
+        $order = Order::factory()->create(['invoice' => 'INV261201ABCD']);
+
+        $this->post(route('invoice.lookup'), ['invoice' => 'inv261201abcd'])
+            ->assertRedirect(route('invoice.show', $order));
+
+        $this->post(route('invoice.lookup'), ['invoice' => 'INV-TIDAK-ADA'])
+            ->assertSessionHasErrors('invoice');
+
+        $this->post(route('invoice.lookup'), ['invoice' => 'invalid@@'])
+            ->assertSessionHasErrors('invoice');
+    }
+
     public function test_home_page_includes_account_photo_url_when_images_exist(): void
     {
         config(['services.whatsapp.admin_number' => '081234567890']);

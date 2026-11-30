@@ -6,7 +6,7 @@ import BrandLogo from '../components/BrandLogo.vue';
 const page = usePage();
 const appName = computed(() => page.props.appName ?? 'Zeth Market');
 const authUser = computed(() => page.props.auth?.user ?? null);
-const links = computed(() => page.props.links);
+const links = computed(() => page.props.links ?? {});
 const year = new Date().getFullYear();
 
 function logout() {

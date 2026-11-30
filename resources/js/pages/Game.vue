@@ -138,8 +138,66 @@ const buyButtonLabel = computed(() => {
     return nicknameHttp.processing ? 'Mengecek…' : 'Beli Sekarang';
 });
 
+function validateCheckoutInput() {
+    form.clearErrors();
+
+    const userId = form.target_user_id.trim();
+    const zoneId = form.target_zone_id.trim();
+    const whatsapp = form.whatsapp.trim();
+    const email = form.email.trim();
+
+    if (!userId) {
+        form.setError('target_user_id', `${game.userIdLabel} wajib diisi.`);
+
+        return false;
+    }
+
+    if (game.requiresZoneId && !zoneId) {
+        form.setError('target_zone_id', `${game.zoneIdLabel} wajib diisi.`);
+
+        return false;
+    }
+
+    if (!selectedProduct.value) {
+        form.setError('product_id', 'Pilih item terlebih dahulu.');
+
+        return false;
+    }
+
+    if (!selectedChannel.value) {
+        form.setError('payment_method', 'Pilih metode pembayaran.');
+
+        return false;
+    }
+
+    if (!/^(62|0)8\d{7,12}$/.test(whatsapp)) {
+        form.setError('whatsapp', 'Nomor WhatsApp tidak valid. Contoh: 081234567890.');
+
+        return false;
+    }
+
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        form.setError('email', 'Format email tidak valid.');
+
+        return false;
+    }
+
+    if (!form.id_confirmed) {
+        form.setError('id_confirmed', 'Centang konfirmasi bahwa ID sudah benar.');
+
+        return false;
+    }
+
+    form.target_user_id = userId;
+    form.target_zone_id = zoneId;
+    form.whatsapp = whatsapp;
+    form.email = email;
+
+    return true;
+}
+
 async function submit() {
-    if (!canCheckout.value) {
+    if (!canCheckout.value || !validateCheckoutInput()) {
         return;
     }
 

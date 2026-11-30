@@ -9,12 +9,12 @@
     --font-display: 'Space Grotesk', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
     --font-mono: ui-monospace, 'SFMono-Regular', 'Cascadia Code', 'Roboto Mono', Menlo, monospace;
 
-    --color-ground: #09050f;
-    --color-surface: #140a22;
-    --color-surface-raised: #21103a;
-    --color-brand: #e8174a;
-    --color-brand-hover: #b80f38;
-    --color-brand-highlight: #ff2bd6;
+    --color-ground: #0b0b0d;
+    --color-surface: #141418;
+    --color-surface-raised: #1e1e24;
+    --color-brand: #e50914;
+    --color-brand-hover: #b80710;
+    --color-brand-highlight: #ff3b4e;
     --color-text: #f4f6fb;
     --color-muted: #9aa3b8;
     --color-border: rgba(255, 255, 255, 0.1);

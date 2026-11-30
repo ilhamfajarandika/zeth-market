@@ -35,6 +35,6 @@
 
 ### Cara Mulai Branch Baru
 ```bash
-git fetch origin
+git fetch originvariasi yang tegas & bersih (perbedaan tone gelap antar-section + garis pembatas)variasi yang tegas & bersih (perbedaan tone gelap antar-section + garis pembatas)
 git switch -c fe/<nama-fitur> origin/main
 ```
