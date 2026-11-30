@@ -1,17 +1,17 @@
 <script setup>
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { route } from 'ziggy-js';
 import BrandLogo from '../components/BrandLogo.vue';
 
 const page = usePage();
 const appName = computed(() => page.props.appName ?? 'Zeth Market');
 const authUser = computed(() => page.props.auth?.user ?? null);
-const links = computed(() => page.props.links);
 const year = new Date().getFullYear();
 
 function logout() {
     closeMenu();
-    router.post(links.value.logout);
+    router.post(route('logout'));
 }
 
 const navItems = [
@@ -78,9 +78,8 @@ onBeforeUnmount(() => {
 
     <div id="beranda" class="min-h-screen bg-ground font-sans text-text antialiased">
         <header class="sticky top-0 z-40 border-t-2 border-b border-t-brand border-b-border bg-ground">
-            <!-- Baris 1: logo di kiri, aksi cepat di kanan -->
-            <div class="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4 sm:h-16 sm:px-6 lg:px-8">
-                <Link :href="links.home" class="focus-ring rounded-md">
+            <div class="mx-auto flex h-16 max-w-7xl items-center gap-6 px-4 sm:px-6 lg:px-8">
+                <Link :href="route('home')" class="focus-ring rounded-md">
                     <BrandLogo subtitle="Top up game & akun" />
                 </Link>
 
@@ -104,8 +103,8 @@ onBeforeUnmount(() => {
 
                     <template v-if="authUser">
                         <Link
-                            :href="links.orders"
-                            class="focus-ring inline-flex h-10 items-center rounded-md border border-border bg-surface px-3.5 text-xs font-semibold text-text transition-colors hover:border-brand-highlight hover:text-brand-highlight"
+                            :href="route('orders.index')"
+                            class="focus-ring rounded-md border border-border px-3.5 py-2 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-text transition-colors hover:border-brand/60 hover:text-brand-highlight"
                         >
                             Riwayat
                         </Link>
@@ -119,8 +118,8 @@ onBeforeUnmount(() => {
                     </template>
                     <Link
                         v-else
-                        :href="links.login"
-                        class="focus-ring inline-flex h-10 items-center rounded-md bg-brand px-4 text-xs font-semibold text-text transition-colors hover:bg-brand-hover"
+                        :href="route('login')"
+                        class="focus-ring rounded-md border border-brand/50 px-4 py-2.5 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-highlight transition-colors hover:bg-brand hover:text-text"
                     >
                         Masuk
                     </Link>
@@ -213,17 +212,41 @@ onBeforeUnmount(() => {
                     Hubungi Admin
                 </a>
                 <template v-if="authUser">
+                    <p class="mb-3 font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
+                        Masuk sebagai <span class="text-text">{{ authUser.name }}</span>
+                    </p>
+                    <div class="flex flex-col gap-2.5">
+                        <Link
+                            :href="route('orders.index')"
+                            class="focus-ring flex items-center justify-between rounded-md bg-brand px-5 py-4 font-mono text-xs font-semibold uppercase tracking-[0.18em] text-text transition-colors hover:bg-brand-hover"
+                            @click="closeMenu"
+                        >
+                            Riwayat transaksi
+                            <svg class="size-4" aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12l-7.5 7.5M21 12H3" />
+                            </svg>
+                        </Link>
+                        <button
+                            type="button"
+                            class="focus-ring flex w-full cursor-pointer items-center justify-center rounded-md border border-border bg-surface px-5 py-3.5 font-mono text-xs font-semibold uppercase tracking-[0.18em] text-text transition-colors hover:border-brand/60 hover:text-brand-highlight"
+                            @click="logout"
+                        >
+                            Keluar
+                        </button>
+                    </div>
+                </template>
+                <div v-else class="flex flex-col gap-2.5">
                     <Link
-                        :href="links.orders"
-                        class="focus-ring flex h-12 items-center justify-center rounded-md border border-border bg-surface text-sm font-semibold text-text transition-colors hover:border-brand-highlight"
+                        :href="route('login')"
+                        class="focus-ring flex items-center justify-between rounded-md bg-brand px-5 py-4 font-mono text-xs font-semibold uppercase tracking-[0.18em] text-text transition-colors hover:bg-brand-hover"
                         @click="closeMenu"
                     >
                         Riwayat Pesanan
                     </Link>
-                    <button
-                        type="button"
-                        class="focus-ring flex h-12 cursor-pointer items-center justify-center rounded-md border border-border text-sm font-semibold text-muted transition-colors hover:text-text"
-                        @click="logout"
+                    <Link
+                        :href="route('register')"
+                        class="focus-ring flex items-center justify-center rounded-md border border-border bg-surface px-5 py-3.5 font-mono text-xs font-semibold uppercase tracking-[0.18em] text-text transition-colors hover:border-brand/60 hover:text-brand-highlight"
+                        @click="closeMenu"
                     >
                         Keluar
                     </button>

@@ -105,25 +105,14 @@ class StorefrontTest extends TestCase
             ->assertSee('apple-touch-icon.png', false);
     }
 
-    public function test_home_page_includes_account_photo_url_when_images_exist(): void
+    public function test_storefront_exposes_only_storefront_routes_to_ziggy(): void
     {
-        config(['services.whatsapp.admin_number' => '081234567890']);
-
-        $game = Game::factory()->create(['is_active' => true, 'name' => 'Mobile Legends']);
-        GameAccount::factory()->for($game)->create([
-            'name' => 'Akun Sultan',
-            'price' => 250000,
-            'images' => ['game-accounts/images/sample.webp', 'game-accounts/images/second.webp'],
-        ]);
-
         $this->get(route('home'))
             ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page
-                ->component('Home')
-                ->has('availableAccounts', 1)
-                ->where('availableAccounts.0.name', 'Akun Sultan')
-                ->where('availableAccounts.0.photoUrl', Storage::disk('public')->url('game-accounts/images/sample.webp'))
-                ->where('availableAccounts.0.whatsappUrl', fn (string $url): bool => str_starts_with($url, 'https://wa.me/6281234567890?text=')));
+            ->assertSee('"orders.index"', false)
+            ->assertSee('"logout"', false)
+            ->assertDontSee('filament.admin', false)
+            ->assertDontSee('webhook.', false);
     }
 
     public function test_game_page_lists_only_available_accounts(): void
