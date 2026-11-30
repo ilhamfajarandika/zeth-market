@@ -15,7 +15,6 @@ import AppLayout from '../layouts/AppLayout.vue';
 const { game, products, accounts, paymentChannels, checkoutUrl, nicknameUrl } = defineProps({
     game: { type: Object, required: true },
     products: { type: Array, required: true },
-    accounts: { type: Array, default: () => [] },
     paymentChannels: { type: Array, default: () => [] },
     checkoutUrl: { type: String, required: true },
     // Null jika game tidak punya kode cek nickname Melo.
@@ -276,20 +275,6 @@ function channelCardClass(channel) {
                     </template>
                     <EmptyState v-else title="Belum ada item"
                         description="Produk untuk game ini belum tersedia saat ini." />
-                </BaseCard>
-
-                <BaseCard v-if="accounts.length">
-                    <h2 class="font-display text-base font-bold tracking-tight">Akun game dijual</h2>
-                    <p class="mb-4 mt-1 text-xs text-muted">Akun dijual manual. Hubungi admin untuk membeli akun ini.
-                    </p>
-                    <ul class="grid gap-3 sm:grid-cols-2">
-                        <li v-for="account in accounts" :key="account.id"
-                            class="rounded-md border border-border bg-ground p-3.5">
-                            <p class="font-display text-sm font-semibold text-text">{{ account.name }}</p>
-                            <p v-if="account.publicInfo" class="mt-1 text-xs text-muted">{{ account.publicInfo }}</p>
-                            <p class="mt-2 font-mono text-sm font-bold text-brand-highlight">{{ account.price }}</p>
-                        </li>
-                    </ul>
                 </BaseCard>
 
                 <BaseCard>

@@ -330,27 +330,34 @@ class DatabaseSeeder extends Seeder
             ],
         ];
 
-        foreach ([[86, 19000], [172, 38000], [257, 57000], [706, 152000]] as [$amount, $basePrice]) {
-            Product::factory()->for($mlbb)->create([
-                'name' => "{$amount} Diamonds", 'supplier_sku' => "ML{$amount}",
-                'base_price' => $basePrice, 'price' => (int) round($basePrice * 1.05),
-            ]);
+        foreach ($games as $item) {
+            $factory = Game::factory();
+
+            if ($item['with_zone'] ?? false) {
+                $factory = $factory->withZone();
+            }
+
+            $game = $factory->for($item['category'])->create($item['attributes']);
+
+            foreach ($item['products'] as [$name, $sku, $basePrice]) {
+                Product::factory()->for($game)->create([
+                    'name' => $name,
+                    'group' => $item['group'],
+                    'supplier_sku' => $sku,
+                    'base_price' => $basePrice,
+                    'price' => (int) round($basePrice * 1.05),
+                ]);
+            }
+
+            if (isset($item['account'])) {
+                [$accountName, , $price, $stockCount] = $item['account'];
+                GameAccount::factory()->count($stockCount)->for($game)->create([
+                    'name' => $accountName,
+                    'price' => $price,
+                ]);
+            }
         }
 
-        foreach ([[70, 9500], [140, 19000], [355, 47000]] as [$amount, $basePrice]) {
-            Product::factory()->for($freeFire)->create([
-                'name' => "{$amount} Diamonds", 'supplier_sku' => "FF{$amount}",
-                'base_price' => $basePrice, 'price' => (int) round($basePrice * 1.05),
-            ]);
-        }
-
-        Product::factory()->for($valorant)->create([
-            'name' => '475 VP', 'group' => 'Valorant Points', 'supplier_sku' => 'VAL475',
-            'base_price' => 55000, 'price' => 58000,
-        ]);
-
-        // Akun game yang dijual (tabel terpisah, bukan produk)
-        GameAccount::factory()->count(5)->for($mlbb)->create(['name' => 'Akun MLBB Mythic Glory', 'price' => 350000]);
-        GameAccount::factory()->count(2)->for($freeFire)->create(['name' => 'Akun FF Sultan', 'price' => 200000]);
+        $this->call(BannerSeeder::class);
     }
 }

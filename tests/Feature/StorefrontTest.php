@@ -11,6 +11,7 @@ use App\Models\Order;
 use App\Models\Product;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Number;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -24,6 +25,7 @@ class StorefrontTest extends TestCase
         parent::setUp();
 
         $this->withoutVite();
+        config(['inertia.ssr.enabled' => false]);
     }
 
     public function test_home_lists_only_active_games(): void

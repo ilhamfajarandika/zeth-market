@@ -38,6 +38,15 @@ function logout() {
                     >
                         Cek pesanan
                     </a>
+                    <a
+                        v-if="links.whatsapp"
+                        :href="links.whatsapp"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="focus-ring relative py-2 font-mono text-[11px] uppercase tracking-[0.18em] text-muted transition-colors after:absolute after:inset-x-0 after:bottom-0 after:h-px after:origin-left after:scale-x-0 after:bg-brand after:transition-transform hover:text-text hover:after:scale-x-100"
+                    >
+                        Hubungi Admin
+                    </a>
                     <template v-if="authUser">
                         <Link
                             :href="route('orders.index')"
