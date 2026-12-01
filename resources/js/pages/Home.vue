@@ -1,5 +1,5 @@
 <script setup>
-import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { Head, Link } from '@inertiajs/vue3';
 import { computed, shallowRef } from 'vue';
 import AccountCarousel from '../components/AccountCarousel.vue';
 import BannerSlideshow from '../components/BannerSlideshow.vue';
@@ -16,15 +16,10 @@ const { banners = [], categories, flashSaleProducts = [], availableAccounts = []
     availableAccounts: { type: Array, default: () => [] },
 });
 
-const page = usePage();
-const links = computed(() => page.props.links);
-
 const ALL_CATEGORIES = 'all';
 
 const query = shallowRef('');
 const activeCategory = shallowRef(ALL_CATEGORIES);
-const invoiceNumber = shallowRef('');
-const invoiceMessage = shallowRef('');
 
 const categoryTabs = computed(() => [{ slug: ALL_CATEGORIES, name: 'Semua' }, ...categories]);
 
@@ -63,11 +58,6 @@ const accountSlides = computed(() =>
     }),
 );
 
-const orderFacts = [
-    ['Pembayaran', 'QRIS, E-Wallet, VA'],
-    ['Proses', 'Otomatis setelah bayar'],
-];
-
 const steps = [
     { title: 'Pilih game', text: 'Cari game di katalog, lalu buka halaman game yang kamu mau.' },
     { title: 'Masukkan ID', text: 'Isi User ID, plus Zone ID atau Server bila game memintanya.' },
@@ -90,7 +80,7 @@ const faqs = [
     },
     {
         question: 'Bagaimana cara cek pesanan?',
-        answer: 'Masukkan nomor invoice di kartu Cek Pesanan di bagian atas halaman untuk langsung membuka status dan bukti transaksi.',
+        answer: 'Buka halaman Cek Pesanan dari menu CEK PESANAN, lalu masukkan nomor invoice untuk membuka status dan bukti transaksi.',
     },
 ];
 
@@ -99,27 +89,15 @@ function resetFilters() {
     activeCategory.value = ALL_CATEGORIES;
 }
 
-function lookupInvoice() {
-    const invoice = invoiceNumber.value.trim().toUpperCase();
-
-    if (!invoice) {
-        invoiceMessage.value = 'Masukkan nomor invoice terlebih dahulu.';
-
-        return;
-    }
-
-    invoiceMessage.value = '';
-    router.visit(`${links.value.invoiceBase}/${encodeURIComponent(invoice)}`);
-}
 </script>
 
 <template>
     <Head title="Top up game & akun game" />
 
     <LandingLayout>
-        <!-- 1. Hero: komposisi asimetris terkontrol (banner rasio tetap di kiri, panel Cek Pesanan sejajar tinggi di kanan) -->
+        <!-- 1. Hero: banner atau kartu sapaan -->
         <section class="mx-auto max-w-7xl px-4 pt-4 pb-6 sm:px-6 sm:pt-6 sm:pb-8 lg:px-8">
-            <div class="grid items-stretch gap-4 lg:grid-cols-[minmax(0,1fr)_336px] lg:gap-5">
+            <div class="grid">
                 <div class="min-w-0">
                     <BannerSlideshow v-if="banners.length" :banners="banners" framed />
                     <div
@@ -140,45 +118,6 @@ function lookupInvoice() {
                         </div>
                     </div>
                 </div>
-
-                <aside
-                    id="cek-pesanan"
-                    aria-labelledby="cek-title"
-                    class="scroll-mt-32 flex flex-col justify-between rounded-lg border border-border border-t-2 border-t-brand bg-surface p-4 sm:p-5"
-                >
-                    <div>
-                        <div class="flex items-center justify-between gap-2">
-                            <p class="font-mono text-[10px] uppercase tracking-[0.18em] text-brand-highlight">Lacak Transaksi</p>
-                            <span class="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">Invoice</span>
-                        </div>
-                        <h2 id="cek-title" class="mt-1 font-display text-lg font-bold tracking-tight text-text">Cek Status Pesanan</h2>
-                        <p class="mt-1 text-xs text-muted">
-                            Masukkan nomor invoice untuk melihat status transaksi.
-                        </p>
-
-                        <form class="mt-3 flex flex-col gap-2" @submit.prevent="lookupInvoice">
-                            <label class="sr-only" for="invoice-number">Nomor invoice</label>
-                            <input
-                                id="invoice-number"
-                                v-model="invoiceNumber"
-                                type="text"
-                                autocomplete="off"
-                                placeholder="INV261128ABCD1234"
-                                class="focus-ring h-11 w-full rounded-md border border-border bg-ground px-3.5 font-mono text-sm tracking-[0.06em] text-text uppercase placeholder:text-muted placeholder:normal-case focus:border-brand-highlight"
-                            />
-                            <BaseButton type="submit" block size="lg">Cek Pesanan</BaseButton>
-                        </form>
-
-                        <p v-if="invoiceMessage" aria-live="polite" class="mt-2 text-xs text-danger">{{ invoiceMessage }}</p>
-                    </div>
-
-                    <dl class="mt-3 border-t border-border pt-2.5 text-xs">
-                        <div v-for="[label, value] in orderFacts" :key="label" class="flex justify-between gap-4 py-1">
-                            <dt class="text-muted">{{ label }}</dt>
-                            <dd class="text-right font-medium text-text">{{ value }}</dd>
-                        </div>
-                    </dl>
-                </aside>
             </div>
         </section>
 
@@ -197,10 +136,11 @@ function lookupInvoice() {
 
                 <div class="-mx-4 flex snap-x gap-3.5 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
                     <Link
-                        v-for="item in flashSaleProducts"
+                        v-for="(item, index) in flashSaleProducts"
                         :key="item.id"
                         :href="item.url"
-                        class="focus-ring group flex w-56 shrink-0 snap-start flex-col justify-between rounded-lg border border-border bg-surface p-3.5 transition-colors hover:border-brand-highlight sm:w-64"
+                        class="focus-ring stagger animate-enter group flex w-56 shrink-0 snap-start flex-col justify-between rounded-lg border border-border bg-surface p-3.5 transition-colors hover:border-brand-highlight sm:w-64"
+                        :style="{ '--i': Math.min(index, 10) }"
                     >
                         <div class="flex items-center gap-3">
                             <img
@@ -228,7 +168,7 @@ function lookupInvoice() {
                         <div class="mt-3.5 flex items-end justify-between gap-2 border-t border-border pt-3">
                             <div>
                                 <p v-if="item.strikePrice" class="font-mono text-[11px] text-muted line-through">{{ item.strikePrice }}</p>
-                                <p class="font-mono text-sm font-bold text-brand-highlight">{{ item.price }}</p>
+                                <p class="font-mono text-base font-bold text-price">{{ item.price }}</p>
                             </div>
                             <BaseBadge v-if="item.discountPercent" variant="brand">-{{ item.discountPercent }}%</BaseBadge>
                         </div>
@@ -247,10 +187,11 @@ function lookupInvoice() {
 
                 <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-3.5 md:grid-cols-4 lg:grid-cols-6">
                     <Link
-                        v-for="game in popularGames"
+                        v-for="(game, index) in popularGames"
                         :key="`popular-${game.slug}`"
                         :href="game.url"
-                        class="focus-ring group flex flex-col overflow-hidden rounded-lg border border-border bg-surface transition-colors hover:border-brand-highlight"
+                        class="focus-ring lift stagger animate-enter group flex flex-col overflow-hidden rounded-lg border border-border bg-surface hover:border-brand-highlight"
+                        :style="{ '--i': Math.min(index, 10) }"
                     >
                         <GameCover :game="game" class="aspect-square" />
                         <div class="border-t border-border p-3">
@@ -309,10 +250,11 @@ function lookupInvoice() {
 
                 <div v-if="filteredGames.length" class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-3.5 md:grid-cols-4 lg:grid-cols-6">
                     <Link
-                        v-for="game in filteredGames"
+                        v-for="(game, index) in filteredGames"
                         :key="game.slug"
                         :href="game.url"
-                        class="focus-ring group flex flex-col overflow-hidden rounded-lg border border-border bg-surface transition-colors hover:border-brand-highlight"
+                        class="focus-ring lift stagger animate-enter group flex flex-col overflow-hidden rounded-lg border border-border bg-surface hover:border-brand-highlight"
+                        :style="{ '--i': Math.min(index, 10) }"
                     >
                         <GameCover :game="game" class="aspect-square" />
                         <div class="border-t border-border p-3">
@@ -343,7 +285,7 @@ function lookupInvoice() {
         <section v-if="accountSlides.length" id="akun-game" aria-labelledby="akun-game-title" class="scroll-mt-32 py-5 sm:py-7">
             <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                 <div class="mb-4 border-l-2 border-brand pl-3">
-                    <h2 id="akun-game-title" class="font-display text-xl font-bold tracking-tight sm:text-2xl">Akun Game Dijual</h2>
+                    <h2 id="akun-game-title" class="font-display text-xl font-bold tracking-tight sm:text-2xl">Akun Game</h2>
                     <p class="mt-0.5 text-xs text-muted">Stok akun milik toko, pembelian dibantu admin</p>
                 </div>
 

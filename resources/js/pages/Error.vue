@@ -2,7 +2,6 @@
 import { Head } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import BaseButton from '../components/ui/BaseButton.vue';
-import BaseCard from '../components/ui/BaseCard.vue';
 import AppLayout from '../layouts/AppLayout.vue';
 
 const { status } = defineProps({
@@ -53,38 +52,37 @@ function reloadPage() {
     <Head :title="`${status} — ${content.title}`" />
 
     <AppLayout>
-        <div class="mx-auto flex min-h-[60vh] max-w-xl items-center py-8">
-            <BaseCard variant="accent" padding="lg" class="w-full border-l-2 border-l-brand">
+        <div class="max-w-2xl py-6 sm:py-10">
+            <div class="border-b border-border pb-6">
                 <p class="flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.22em] text-brand-highlight">
                     <span class="h-px w-6 bg-brand" aria-hidden="true"></span>
                     Status {{ status }}
                 </p>
-                <p class="mt-3 font-mono text-5xl font-bold tracking-tight text-text">{{ status }}</p>
-                <h1 class="mt-3 font-display text-2xl font-bold tracking-tight text-text">{{ content.title }}</h1>
-                <p class="mt-2.5 text-sm leading-relaxed text-muted">{{ content.message }}</p>
+                <h1 class="mt-3 font-display text-2xl font-bold tracking-tight sm:text-3xl">{{ content.title }}</h1>
+                <p class="mt-1.5 text-sm text-muted">{{ content.message }}</p>
+            </div>
 
-                <div class="mt-6 flex flex-wrap gap-3">
-                    <BaseButton :href="route('home')" size="lg">
-                        Kembali ke beranda
-                    </BaseButton>
-                    <BaseButton
-                        v-if="status === 419 || status >= 500"
-                        variant="secondary"
-                        size="lg"
-                        @click="reloadPage"
-                    >
-                        Muat ulang
-                    </BaseButton>
-                    <BaseButton
-                        v-else
-                        :href="`${route('home')}#katalog`"
-                        variant="secondary"
-                        size="lg"
-                    >
-                        Lihat katalog
-                    </BaseButton>
-                </div>
-            </BaseCard>
+            <div class="mt-6 flex flex-wrap gap-3">
+                <BaseButton :href="route('home')" size="md">
+                    Kembali ke beranda
+                </BaseButton>
+                <BaseButton
+                    v-if="status === 419 || status >= 500"
+                    variant="secondary"
+                    size="md"
+                    @click="reloadPage"
+                >
+                    Muat ulang
+                </BaseButton>
+                <BaseButton
+                    v-else
+                    :href="`${route('home')}#katalog`"
+                    variant="secondary"
+                    size="md"
+                >
+                    Lihat katalog
+                </BaseButton>
+            </div>
         </div>
     </AppLayout>
 </template>

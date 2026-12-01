@@ -71,7 +71,6 @@ class StorefrontController extends Controller
 
         $availableAccounts = GameAccount::query()
             ->where('status', AccountStatus::Available)
-            ->whereHas('game', fn ($query) => $query->where('is_active', true))
             ->with('game')
             ->orderBy('price')
             ->limit(8)
@@ -87,7 +86,7 @@ class StorefrontController extends Controller
                     'photoUrl' => $images[0] ?? null,
                     'price' => $this->rupiah($account->price),
                     'publicInfo' => $account->public_info,
-                    'url' => route('game.show', $account->game),
+                    'url' => $account->game->is_active ? route('game.show', $account->game) : null,
                     'whatsappUrl' => $this->accountWhatsappUrl($account),
                 ];
             })
@@ -139,6 +138,11 @@ class StorefrontController extends Controller
             // Null = game tidak punya kode cek nickname Melo; pembeli tetap bisa lanjut bayar.
             'nicknameUrl' => $game->melo_game_code ? route('nickname.check', $game) : null,
         ]);
+    }
+
+    public function orderLookup(): Response
+    {
+        return Inertia::render('CekPesanan');
     }
 
     public function invoice(Order $order): Response

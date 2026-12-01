@@ -19,6 +19,7 @@ return [
         'checkout.store',
         'nickname.check',
         'invoice.show',
+        'cek-pesanan',
         'orders.index',
         'login',
         'login.store',

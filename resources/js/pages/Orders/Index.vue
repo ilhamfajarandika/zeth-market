@@ -126,7 +126,7 @@ function resetFilters() {
                         </div>
 
                         <div class="flex items-center justify-between gap-4 border-t border-border pt-3 sm:flex-col sm:items-end sm:border-t-0 sm:pt-0">
-                            <p class="font-mono text-base font-bold text-brand-highlight">{{ order.total }}</p>
+                            <p class="font-mono text-base font-bold text-price">{{ order.total }}</p>
                             <Link
                                 :href="order.url"
                                 class="focus-ring inline-flex items-center gap-1.5 rounded-md border border-border bg-surface-raised px-3.5 py-2 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-text transition-colors hover:border-brand/60 hover:text-brand-highlight"

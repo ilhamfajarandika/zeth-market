@@ -17,7 +17,9 @@ function scrollTrack(direction) {
         return;
     }
 
-    element.scrollBy({ left: direction * element.clientWidth * 0.85, behavior: 'smooth' });
+    const canAnimate = window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
+
+    element.scrollBy({ left: direction * element.clientWidth * 0.85, behavior: canAnimate ? 'smooth' : 'auto' });
 }
 </script>
 
@@ -29,9 +31,9 @@ function scrollTrack(direction) {
             aria-roledescription="carousel"
             aria-label="Akun game dijual"
         >
-            <li v-for="slide in slides" :key="slide.id" class="w-[82%] shrink-0 snap-start sm:w-[calc((100%-0.875rem)/2)] lg:w-[calc((100%-1.75rem)/3)]">
+            <li v-for="(slide, index) in slides" :key="slide.id" :style="{ '--i': Math.min(index, 6) }" class="stagger animate-enter w-[82%] shrink-0 snap-start sm:w-[calc((100%-0.875rem)/2)] lg:w-[calc((100%-1.75rem)/3)]">
                 <article class="group flex h-full flex-col overflow-hidden rounded-lg border border-border bg-surface transition-colors hover:border-brand-highlight">
-                    <Link :href="slide.url" class="focus-ring relative block aspect-[16/10] overflow-hidden bg-surface-raised">
+                    <component :is="slide.url ? Link : 'div'" :href="slide.url" tabindex="-1" aria-hidden="true" class="focus-ring relative block aspect-[16/10] overflow-hidden bg-surface-raised">
                         <img
                             v-if="slide.photoUrl"
                             :src="slide.photoUrl"
@@ -46,26 +48,26 @@ function scrollTrack(direction) {
                         <BaseBadge v-if="slide.isSample" variant="neutral" class="absolute top-2.5 left-2.5 bg-ground/85">
                             Foto contoh
                         </BaseBadge>
-                    </Link>
+                    </component>
 
                     <div class="flex flex-1 flex-col justify-between gap-3 border-t border-border p-4">
                         <div class="min-w-0">
                             <p class="truncate font-mono text-[10px] uppercase tracking-[0.1em] text-muted">{{ slide.gameName }}</p>
                             <h3 class="mt-0.5 truncate font-display text-base font-bold text-text">
-                                <Link :href="slide.url" class="focus-ring hover:text-brand-highlight">{{ slide.name }}</Link>
+                                <component :is="slide.url ? Link : 'span'" :href="slide.url" class="focus-ring hover:text-brand-highlight">{{ slide.name }}</component>
                             </h3>
                             <p v-if="slide.publicInfo" class="mt-1.5 line-clamp-2 text-xs leading-relaxed text-muted">
                                 {{ slide.publicInfo }}
                             </p>
                         </div>
                         <div class="flex items-center justify-between gap-2 border-t border-border pt-3">
-                            <p class="font-mono text-sm font-bold text-brand-highlight">{{ slide.price }}</p>
+                            <p class="font-mono text-base font-bold text-price">{{ slide.price }}</p>
                             <a
                                 v-if="slide.whatsappUrl"
                                 :href="slide.whatsappUrl"
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                class="focus-ring inline-flex min-h-9 items-center rounded-md bg-brand px-3 py-1.5 font-display text-xs font-semibold text-text transition-colors hover:bg-brand-highlight"
+                                class="focus-ring inline-flex min-h-11 items-center rounded-md bg-brand px-3 py-1.5 font-display text-xs font-semibold text-text transition-colors hover:bg-brand-hover"
                             >
                                 Beli via WhatsApp
                             </a>

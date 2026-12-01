@@ -2,10 +2,10 @@
 import { Head, Link, usePoll } from '@inertiajs/vue3';
 import { computed, watch } from 'vue';
 import CopyButton from '../components/CopyButton.vue';
-import StatusBadge from '../components/StatusBadge.vue';
 import BaseAlert from '../components/ui/BaseAlert.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
 import BaseCard from '../components/ui/BaseCard.vue';
+import BaseSpinner from '../components/ui/BaseSpinner.vue';
 import AppLayout from '../layouts/AppLayout.vue';
 
 const { order } = defineProps({
@@ -22,6 +22,7 @@ watch(
 const progressSteps = ['Pesanan dibuat', 'Dibayar', 'Diproses', 'Selesai'];
 const stepByStatus = { pending: 0, paid: 1, processing: 2, success: 3 };
 const currentStep = computed(() => stepByStatus[order.status.value] ?? null);
+const waitingLabel = computed(() => (order.status.value === 'pending' ? 'Menunggu pembayaran…' : 'Top up sedang diproses…'));
 
 const details = computed(() =>
     [
@@ -40,21 +41,22 @@ const details = computed(() =>
 
     <AppLayout>
         <div class="mx-auto flex max-w-2xl flex-col gap-5">
-            <BaseCard padding="lg">
+            <BaseCard padding="lg" class="animate-enter">
                 <div class="flex flex-wrap items-start justify-between gap-3">
                     <div>
                         <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-muted">Nomor invoice</p>
                         <div class="mt-1.5 flex flex-wrap items-center gap-2.5">
                             <h1 class="font-mono text-xl font-bold tracking-wide sm:text-2xl">{{ order.invoice }}</h1>
-                            <CopyButton :text="order.invoice" />
                         </div>
                     </div>
-                    <StatusBadge :status="order.status" />
                 </div>
 
                 <ol v-if="currentStep !== null" class="mt-6 grid grid-cols-4 gap-2">
                     <li v-for="(stepLabel, index) in progressSteps" :key="stepLabel" class="flex flex-col gap-2">
-                        <span class="h-1 rounded-xs" :class="index <= currentStep ? 'bg-brand' : 'bg-border'"></span>
+                        <span class="relative h-1 overflow-hidden rounded-xs" :class="index <= currentStep ? 'bg-brand' : 'bg-border'">
+                            <span v-if="index === currentStep && !order.status.isFinal"
+                                class="absolute inset-0 animate-sweep bg-brand-highlight/80"></span>
+                        </span>
                         <span class="font-mono text-[10px] uppercase tracking-[0.06em] sm:text-[11px]"
                             :class="index <= currentStep ? 'text-text' : 'text-muted'">
                             {{ stepLabel }}
@@ -62,13 +64,18 @@ const details = computed(() =>
                     </li>
                 </ol>
 
+                <p v-if="currentStep !== null && !order.status.isFinal"
+                    class="mt-4 flex items-center gap-2 text-sm text-muted" role="status">
+                    <BaseSpinner /> {{ waitingLabel }}
+                </p>
+
                 <BaseAlert v-else variant="danger" class="mt-5">
                     Pesanan ini berstatus <strong>{{ order.status.label }}</strong>. Hubungi admin jika kamu sudah
                     melakukan pembayaran.
                 </BaseAlert>
             </BaseCard>
 
-            <BaseCard padding="lg">
+            <BaseCard padding="lg" class="stagger animate-enter" style="--i: 2">
                 <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-muted">Rincian</p>
                 <h2 class="mt-1 mb-4 font-display text-lg font-bold tracking-tight">Detail pesanan</h2>
                 <dl class="flex flex-col gap-3 text-sm">
@@ -86,12 +93,12 @@ const details = computed(() =>
                     </div>
                     <div class="flex justify-between gap-4 border-t border-border pt-3 text-base font-bold">
                         <dt class="font-display">Total</dt>
-                        <dd class="font-mono text-brand-highlight">{{ order.total }}</dd>
+                        <dd class="font-mono text-price">{{ order.total }}</dd>
                     </div>
                 </dl>
             </BaseCard>
 
-            <BaseCard v-if="order.payment" variant="accent" padding="lg">
+            <BaseCard v-if="order.payment" variant="accent" padding="lg" class="stagger animate-enter" style="--i: 4">
                 <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-brand-highlight">Pembayaran</p>
                 <h2 class="mt-1 font-display text-lg font-bold tracking-tight">Instruksi pembayaran</h2>
                 <p v-if="order.expiresAt" class="mt-1.5 text-sm text-muted">
@@ -119,7 +126,7 @@ const details = computed(() =>
                 </p>
             </BaseCard>
 
-            <BaseCard v-if="order.serialNumber" variant="success" padding="lg">
+            <BaseCard v-if="order.serialNumber" variant="success" padding="lg" class="animate-enter">
                 <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-success">Selesai</p>
                 <h2 class="mt-1 font-display text-lg font-bold text-text">Top up berhasil</h2>
                 <p class="mt-1.5 text-sm text-muted">Nomor referensi (SN):</p>

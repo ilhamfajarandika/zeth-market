@@ -13,6 +13,7 @@ Route::controller(StorefrontController::class)->group(function () {
     Route::get('/', 'home')->name('home');
     Route::get('/game/{game}', 'game')->name('game.show');
     Route::get('/invoice/{order}', 'invoice')->name('invoice.show');
+    Route::get('/cek-pesanan', 'orderLookup')->name('cek-pesanan');
 });
 
 // Throttle: setiap checkout membuat transaksi Duitku.
