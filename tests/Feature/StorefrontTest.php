@@ -11,6 +11,7 @@ use App\Models\Order;
 use App\Models\Product;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Number;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -158,6 +159,93 @@ class StorefrontTest extends TestCase
                 ->where('accounts.0.name', 'Akun Ready')
                 ->where('accounts.0.publicInfo', 'Rank Mythic')
                 ->where('accounts.0.price', Number::currency(100000, 'IDR', 'id')));
+    }
+
+    public function test_account_page_shows_available_account_without_internal_fields(): void
+    {
+        $account = GameAccount::factory()->create(['name' => 'Akun Glory']);
+
+        $this->get(route('account.show', $account))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Account')
+                ->where('account.name', 'Akun Glory')
+                ->where('account.postedAt', $account->created_at->translatedFormat('d F Y'))
+                ->missing('account.status'));
+    }
+
+    public function test_account_prices_include_discount_only_when_strike_price_is_higher(): void
+    {
+        $discounted = GameAccount::factory()->create(['price' => 75000, 'strike_price' => 100000]);
+        $invalid = GameAccount::factory()->create(['price' => 75000, 'strike_price' => 70000]);
+        $plain = GameAccount::factory()->create(['price' => 75000, 'strike_price' => null]);
+
+        $this->get(route('account.show', $discounted))->assertInertia(fn (Assert $page) => $page
+            ->where('account.price', Number::currency(75000, 'IDR', 'id'))
+            ->where('account.strikePrice', Number::currency(100000, 'IDR', 'id'))
+            ->where('account.discountPercent', 25));
+
+        foreach ([$invalid, $plain] as $account) {
+            $this->get(route('account.show', $account))->assertInertia(fn (Assert $page) => $page
+                ->where('account.strikePrice', null)
+                ->where('account.discountPercent', null));
+        }
+
+        $this->get(route('home'))->assertInertia(fn (Assert $page) => $page->has('availableAccounts.0.discountPercent'));
+    }
+
+    public function test_account_page_renders_rich_public_info_sanitized_and_cards_get_plain_text(): void
+    {
+        $account = GameAccount::factory()->create(['public_info' => '<p><strong>Skin langka</strong></p><ul><li>Emblem max</li></ul><script>alert(1)</script>']);
+
+        $this->get(route('account.show', $account))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('account.publicInfo', fn ($text) => str_contains($text, 'Skin langka') && ! str_contains($text, '<'))
+                ->where('account.publicInfoHtml', fn ($html) => str_contains($html, '<strong>Skin langka</strong>') && str_contains($html, '<li>') && ! str_contains($html, '<script')));
+    }
+
+    public function test_account_page_keeps_line_breaks_of_legacy_plain_text_public_info(): void
+    {
+        $account = GameAccount::factory()->create(['public_info' => "Rank Mythic\n100 skin & emblem"]);
+
+        $this->get(route('account.show', $account))
+            ->assertInertia(fn (Assert $page) => $page->where('account.publicInfoHtml', "<p>Rank Mythic<br />\n100 skin &amp; emblem</p>"));
+    }
+
+    public function test_empty_rich_public_info_is_null(): void
+    {
+        $account = GameAccount::factory()->create(['public_info' => '<p></p>']);
+
+        $this->get(route('account.show', $account))
+            ->assertInertia(fn (Assert $page) => $page->where('account.publicInfo', null)->where('account.publicInfoHtml', null));
+    }
+
+    public function test_first_account_image_is_the_thumbnail_and_order_is_kept(): void
+    {
+        $account = GameAccount::factory()->create(['images' => ['game-accounts/images/b.webp', 'game-accounts/images/a.webp']]);
+
+        $this->get(route('home'))
+            ->assertInertia(fn (Assert $page) => $page->where('availableAccounts.0.photoUrl', Storage::disk('public')->url('game-accounts/images/b.webp')));
+
+        $this->get(route('account.show', $account))
+            ->assertInertia(fn (Assert $page) => $page->where('account.images', [
+                Storage::disk('public')->url('game-accounts/images/b.webp'),
+                Storage::disk('public')->url('game-accounts/images/a.webp'),
+            ]));
+    }
+
+    public function test_account_page_is_not_found_unless_available(): void
+    {
+        $this->get(route('account.show', GameAccount::factory()->sold()->create()))->assertNotFound();
+        $this->get(route('account.show', GameAccount::factory()->create(['status' => AccountStatus::Disabled])))->assertNotFound();
+    }
+
+    public function test_home_account_cards_link_to_account_page(): void
+    {
+        $account = GameAccount::factory()->for(Game::factory()->create(['is_active' => false]))->create();
+
+        $this->get(route('home'))
+            ->assertInertia(fn (Assert $page) => $page->where('availableAccounts.0.url', route('account.show', $account)));
     }
 
     public function test_game_page_has_no_payment_channels_until_a_product_is_chosen(): void

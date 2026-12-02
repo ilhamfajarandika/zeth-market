@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Route;
 Route::controller(StorefrontController::class)->group(function () {
     Route::get('/', 'home')->name('home');
     Route::get('/game/{game}', 'game')->name('game.show');
+    Route::get('/akun/{gameAccount}', 'account')->name('account.show');
     Route::get('/invoice/{order}', 'invoice')->name('invoice.show');
     Route::get('/cek-pesanan', 'orderLookup')->name('cek-pesanan');
 });
