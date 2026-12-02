@@ -488,6 +488,17 @@ class AdminCatalogResourceTest extends TestCase
         $this->assertDatabaseHas('game_accounts', ['game_id' => $game->id, 'name' => 'Akun Mythic', 'price' => 350000, 'status' => 'disabled', 'sold_at' => null]);
     }
 
+    public function test_account_images_field_marks_the_first_photo_as_thumbnail(): void
+    {
+        Livewire::test(CreateGameAccount::class)
+            ->assertSeeHtml('account-images-upload');
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->get('/'.config('app.admin_path').'/game-accounts/create')
+            ->assertSee('.account-images-upload .filepond--list > .filepond--item:first-child::before', false)
+            ->assertSee("content: 'Thumbnail'", false);
+    }
+
     public function test_admin_can_set_account_price_before_discount(): void
     {
         $game = Game::factory()->create();

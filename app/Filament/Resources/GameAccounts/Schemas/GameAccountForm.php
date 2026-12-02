@@ -77,7 +77,7 @@ class GameAccountForm
                     ->columnSpanFull(),
                 FileUpload::make('images')
                     ->label('Gambar akun')
-                    ->helperText('Maksimal 5 gambar (JPEG, PNG, WebP, maks 2 MB per file). Otomatis diubah ke WebP saat disimpan. Seret untuk mengubah urutan: gambar pertama menjadi thumbnail.')
+                    ->helperText('Maksimal 5 gambar (JPEG, PNG, WebP, maks 2 MB per file). Otomatis diubah ke WebP saat disimpan. Seret untuk mengubah urutan: gambar pertama (berpenanda "Thumbnail") menjadi thumbnail di storefront.')
                     ->image()
                     ->multiple()
                     ->reorderable()
@@ -86,6 +86,7 @@ class GameAccountForm
                     ->acceptedFileTypes(['image/webp', 'image/jpeg', 'image/png'])
                     ->disk('public')
                     ->saveUploadedFileUsing(fn (TemporaryUploadedFile $file): ?string => self::storeAsWebp($file))
+                    ->extraFieldWrapperAttributes(['class' => 'account-images-upload'])
                     ->columnSpanFull(),
                 DateTimePicker::make('sold_at')
                     ->label('Terjual pada')

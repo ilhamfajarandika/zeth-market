@@ -10,11 +10,13 @@ use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
+use Filament\View\PanelsRenderHook;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\HtmlString;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 class AdminPanelProvider extends PanelProvider
@@ -61,6 +63,27 @@ class AdminPanelProvider extends PanelProvider
                 ],
             ])
             ->font('Instrument Sans')
+            // Penanda "Thumbnail" di foto pertama kolom upload gambar akun (thumbnail storefront = gambar pertama).
+            ->renderHook(PanelsRenderHook::STYLES_AFTER, fn (): HtmlString => new HtmlString(<<<'HTML'
+                <style>
+                    .account-images-upload .filepond--list > .filepond--item:first-child::before {
+                        content: 'Thumbnail';
+                        position: absolute;
+                        top: 0.5rem;
+                        right: 0.5rem;
+                        z-index: 30;
+                        padding: 0.125rem 0.5rem;
+                        border-radius: 0.25rem;
+                        background: var(--color-primary-600, #e8174a);
+                        color: #fff;
+                        font-size: 0.7rem;
+                        font-weight: 600;
+                        letter-spacing: 0.05em;
+                        text-transform: uppercase;
+                        pointer-events: none;
+                    }
+                </style>
+                HTML))
             ->sidebarCollapsibleOnDesktop()
             ->databaseNotifications()
             ->databaseNotificationsPolling('60s')
