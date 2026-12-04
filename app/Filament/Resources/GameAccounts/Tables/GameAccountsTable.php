@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\GameAccounts\Tables;
 
 use App\Enums\AccountStatus;
+use App\Models\GameAccount;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -34,6 +35,7 @@ class GameAccountsTable
                     ->sortable(),
                 TextColumn::make('public_info')
                     ->label('Info publik')
+                    ->formatStateUsing(fn (GameAccount $record): ?string => $record->publicInfoText())
                     ->limit(40),
                 TextColumn::make('status')
                     ->badge()

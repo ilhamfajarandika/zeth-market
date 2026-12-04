@@ -203,6 +203,7 @@ Akun game yang dijual, terpisah dari `products` (keputusan PO 2026-11-22, migrat
 | `game_id`     | FK              | → `games.id`, cascade                        |
 | `name`        | VARCHAR         | Nama akun, contoh "Akun Mythic Glory"        |
 | `price`       | BIGINT UNSIGNED | Harga jual, Rupiah penuh, diisi admin        |
+| `strike_price` | BIGINT UNSIGNED N | Harga sebelum diskon (dicoret), harus > `price`; null = tanpa diskon (`2026_12_02_194907`) |
 | `public_info` | TEXT N          | Boleh tampil publik (rank, skin)             |
 | `images`      | JSON N          | Path gambar WebP di disk `public`, maks 5 (`2026_11_27_053142`) |
 | `status`      | VARCHAR(20)     | Default `available`. `available` / `sold` / `disabled` (1) |

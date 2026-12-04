@@ -48,6 +48,9 @@ function scrollTrack(direction) {
                         <BaseBadge v-if="slide.isSample" variant="neutral" class="absolute top-2.5 left-2.5 bg-ground/85">
                             Foto contoh
                         </BaseBadge>
+                        <BaseBadge v-if="slide.discountPercent" variant="brand" class="absolute top-2.5 right-2.5 bg-ground/85">
+                            -{{ slide.discountPercent }}%
+                        </BaseBadge>
                     </component>
 
                     <div class="flex flex-1 flex-col justify-between gap-3 border-t border-border p-4">
@@ -61,7 +64,10 @@ function scrollTrack(direction) {
                             </p>
                         </div>
                         <div class="flex items-center justify-between gap-2 border-t border-border pt-3">
-                            <p class="font-mono text-base font-bold text-price">{{ slide.price }}</p>
+                            <div>
+                                <p v-if="slide.strikePrice" class="font-mono text-[11px] text-muted line-through">{{ slide.strikePrice }}</p>
+                                <p class="font-mono text-base font-bold text-price">{{ slide.price }}</p>
+                            </div>
                             <a
                                 v-if="slide.whatsappUrl"
                                 :href="slide.whatsappUrl"

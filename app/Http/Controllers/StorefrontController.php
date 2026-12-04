@@ -84,9 +84,9 @@ class StorefrontController extends Controller
                     'gameName' => $account->game->name,
                     'gameThumbnailUrl' => $account->game->thumbnail ? Storage::disk('public')->url($account->game->thumbnail) : null,
                     'photoUrl' => $images[0] ?? null,
-                    'price' => $this->rupiah($account->price),
-                    'publicInfo' => $account->public_info,
-                    'url' => $account->game->is_active ? route('game.show', $account->game) : null,
+                    ...$this->accountPrices($account),
+                    'publicInfo' => $account->publicInfoText(),
+                    'url' => route('account.show', $account),
                     'whatsappUrl' => $this->accountWhatsappUrl($account),
                 ];
             })
@@ -101,6 +101,24 @@ class StorefrontController extends Controller
             ])->values(),
             'flashSaleProducts' => $flashSaleProducts,
             'availableAccounts' => $availableAccounts,
+        ]);
+    }
+
+    public function account(GameAccount $gameAccount): Response
+    {
+        abort_unless($gameAccount->status === AccountStatus::Available, 404);
+
+        $gameAccount->load('game');
+
+        return Inertia::render('Account', [
+            'account' => [
+                ...$this->accountCard($gameAccount),
+                'gameName' => $gameAccount->game->name,
+                'gameThumbnailUrl' => $gameAccount->game->thumbnail ? Storage::disk('public')->url($gameAccount->game->thumbnail) : null,
+                'publicInfoHtml' => $gameAccount->publicInfoHtml(),
+                'postedAt' => $gameAccount->created_at?->translatedFormat('d F Y'),
+                'gameUrl' => $gameAccount->game->is_active ? route('game.show', $gameAccount->game) : null,
+            ],
         ]);
     }
 
@@ -224,11 +242,25 @@ class StorefrontController extends Controller
         return [
             'id' => $account->id,
             'name' => $account->name,
-            'price' => $this->rupiah($account->price),
-            'publicInfo' => $account->public_info,
+            ...$this->accountPrices($account),
+            'publicInfo' => $account->publicInfoText(),
             'photoUrl' => $images[0] ?? null,
             'images' => $images,
             'whatsappUrl' => $this->accountWhatsappUrl($account),
+        ];
+    }
+
+    /**
+     * @return array{price: string, strikePrice: ?string, discountPercent: ?int}
+     */
+    private function accountPrices(GameAccount $account): array
+    {
+        $discountPercent = $account->discountPercent();
+
+        return [
+            'price' => $this->rupiah($account->price),
+            'strikePrice' => $discountPercent !== null ? $this->rupiah($account->strike_price) : null,
+            'discountPercent' => $discountPercent,
         ];
     }
 

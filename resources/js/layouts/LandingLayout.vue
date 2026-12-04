@@ -109,13 +109,13 @@ onBeforeUnmount(() => {
                     <template v-if="authUser">
                         <Link
                             :href="route('orders.index')"
-                            class="focus-ring rounded-md border border-border px-3.5 py-2 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-text transition-colors hover:border-brand/60 hover:text-brand-highlight"
+                            class="focus-ring relative py-2 font-mono text-[11px] uppercase tracking-[0.18em] text-muted transition-colors after:absolute after:inset-x-0 after:bottom-0 after:h-px after:origin-left after:scale-x-0 after:bg-brand after:transition-transform hover:text-text hover:after:scale-x-100"
                         >
                             Riwayat
                         </Link>
                         <button
                             type="button"
-                            class="focus-ring cursor-pointer rounded-md border border-border px-3.5 py-2 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-muted transition-colors hover:border-brand/60 hover:text-brand-highlight"
+                            class="cursor-pointer focus-ring relative py-2 font-mono text-[11px] uppercase tracking-[0.18em] text-muted transition-colors after:absolute after:inset-x-0 after:bottom-0 after:h-px after:origin-left after:scale-x-0 after:bg-brand after:transition-transform hover:text-text hover:after:scale-x-100"
                             @click="logout"
                         >
                             Keluar

@@ -488,6 +488,50 @@ class AdminCatalogResourceTest extends TestCase
         $this->assertDatabaseHas('game_accounts', ['game_id' => $game->id, 'name' => 'Akun Mythic', 'price' => 350000, 'status' => 'disabled', 'sold_at' => null]);
     }
 
+    public function test_account_images_field_marks_the_first_photo_as_thumbnail(): void
+    {
+        Livewire::test(CreateGameAccount::class)
+            ->assertSeeHtml('account-images-upload');
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->get('/'.config('app.admin_path').'/game-accounts/create')
+            ->assertSee('.account-images-upload .filepond--list > .filepond--item:first-child::before', false)
+            ->assertSee("content: 'Thumbnail'", false);
+    }
+
+    public function test_admin_can_set_account_price_before_discount(): void
+    {
+        $game = Game::factory()->create();
+
+        Livewire::test(CreateGameAccount::class)
+            ->fillForm(['game_id' => $game->id, 'name' => 'Akun Diskon', 'strike_price' => '500.000', 'price' => '350.000', 'status' => AccountStatus::Available->value])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $this->assertDatabaseHas('game_accounts', ['name' => 'Akun Diskon', 'strike_price' => 500000, 'price' => 350000]);
+    }
+
+    public function test_price_before_discount_must_be_higher_than_discount_price(): void
+    {
+        $game = Game::factory()->create();
+
+        Livewire::test(CreateGameAccount::class)
+            ->fillForm(['game_id' => $game->id, 'name' => 'Akun Salah', 'strike_price' => '350.000', 'price' => '350.000', 'status' => AccountStatus::Available->value])
+            ->call('create')
+            ->assertHasFormErrors(['strike_price']);
+
+        $this->assertDatabaseMissing('game_accounts', ['name' => 'Akun Salah']);
+    }
+
+    public function test_account_game_select_shows_game_logo_and_escapes_name(): void
+    {
+        $game = Game::factory()->create(['name' => 'Free <b>Fire</b>', 'thumbnail' => 'games/thumbnails/ff.webp']);
+
+        Livewire::test(CreateGameAccount::class)
+            ->assertFormFieldExists('game_id', fn (Select $field): bool => str_contains((string) array_values($field->getOptions())[0], 'games/thumbnails/ff.webp')
+                && str_contains((string) array_values($field->getOptions())[0], 'Free &lt;b&gt;Fire&lt;/b&gt;'));
+    }
+
     public function test_account_price_accepts_indonesian_thousands_separator(): void
     {
         $game = Game::factory()->create();
