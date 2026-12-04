@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable([
     'game_id', 'name', 'group',
-    'supplier', 'supplier_sku', 'base_price', 'price', 'strike_price', 'is_active',
+    'supplier', 'supplier_sku', 'base_price', 'price', 'strike_price', 'is_active', 'is_flash_sale',
 ])]
 class Product extends Model
 {
@@ -29,6 +29,7 @@ class Product extends Model
             'price' => 'integer',
             'strike_price' => 'integer',
             'is_active' => 'boolean',
+            'is_flash_sale' => 'boolean',
         ];
     }
 

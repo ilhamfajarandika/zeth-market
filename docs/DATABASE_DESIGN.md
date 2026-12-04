@@ -140,6 +140,7 @@ Singkatan: **PK** primary key · **FK** foreign key · **UQ** unique · **IDX** 
 | `price`          | BIGINT UNSIGNED | Harga jual, Rupiah penuh. `0` = belum diatur (2) |
 | `strike_price`   | BIGINT UNSIGNED N | Harga coret, Rupiah penuh            |
 | `is_active`      | BOOLEAN         |                                        |
+| `is_flash_sale`  | BOOLEAN         | Default false. Tampil di Flash Sale beranda (P12, `2026_12_04_215944`) |
 
 1. `ON DELETE CASCADE`.
 2. Sejak 2026-11-16 kolom uang `products` dan `orders` berupa integer (Rupiah penuh, tanpa sen); lihat `CURRENT_STATUS.md` §6.
@@ -204,6 +205,7 @@ Akun game yang dijual, terpisah dari `products` (keputusan PO 2026-11-22, migrat
 | `name`        | VARCHAR         | Nama akun, contoh "Akun Mythic Glory"        |
 | `price`       | BIGINT UNSIGNED | Harga jual, Rupiah penuh, diisi admin        |
 | `strike_price` | BIGINT UNSIGNED N | Harga sebelum diskon (dicoret), harus > `price`; null = tanpa diskon (`2026_12_02_194907`) |
+| `is_flash_sale` | BOOLEAN | Default false. Tampil di Flash Sale beranda (P12, `2026_12_04_215944`) |
 | `public_info` | TEXT N          | Boleh tampil publik (rank, skin)             |
 | `images`      | JSON N          | Path gambar WebP di disk `public`, maks 5 (`2026_11_27_053142`) |
 | `status`      | VARCHAR(20)     | Default `available`. `available` / `sold` / `disabled` (1) |

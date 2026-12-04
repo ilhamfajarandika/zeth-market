@@ -15,14 +15,16 @@ function logout() {
     router.post(route('logout'));
 }
 
-const navItems = [
+// Section Flash Sale hanya ada bila admin menyalakan flash sale di suatu item; tanpa itu link-nya tidak punya tujuan.
+const hasFlashSale = computed(() => (page.props.flashSaleItems ?? []).length > 0);
+const navItems = computed(() => [
     { label: 'Beranda', href: '#beranda' },
-    { label: 'Flash Sale', href: '#flash-sale' },
+    ...(hasFlashSale.value ? [{ label: 'Flash Sale', href: '#flash-sale' }] : []),
     { label: 'Most Searched', href: '#populer' },
     { label: 'Katalog Game', href: '#katalog' },
     { label: 'Akun Game', href: '#akun-game' },
     { label: 'FAQ', href: '#faq' },
-];
+]);
 
 const isMenuOpen = ref(false);
 const toggleButton = ref(null);

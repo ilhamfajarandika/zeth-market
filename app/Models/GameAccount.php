@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * Akun game yang dijual. Tidak menyimpan kredensial; penjualan dilakukan manual oleh admin.
  */
-#[Fillable(['game_id', 'name', 'price', 'strike_price', 'public_info', 'images', 'status', 'sold_at'])]
+#[Fillable(['game_id', 'name', 'price', 'strike_price', 'is_flash_sale', 'public_info', 'images', 'status', 'sold_at'])]
 class GameAccount extends Model
 {
     /** @use HasFactory<GameAccountFactory> */
@@ -39,6 +39,7 @@ class GameAccount extends Model
         return [
             'price' => 'integer',
             'strike_price' => 'integer',
+            'is_flash_sale' => 'boolean',
             'images' => 'array',
             'status' => AccountStatus::class,
             'sold_at' => 'datetime',

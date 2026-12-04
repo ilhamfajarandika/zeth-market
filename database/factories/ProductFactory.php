@@ -29,6 +29,7 @@ class ProductFactory extends Factory
             'base_price' => $basePrice,
             'price' => (int) round($basePrice * 1.05),
             'is_active' => true,
+            'is_flash_sale' => false,
         ];
     }
 }

@@ -9,10 +9,10 @@ import BaseButton from '../components/ui/BaseButton.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import LandingLayout from '../layouts/LandingLayout.vue';
 
-const { banners = [], categories, flashSaleProducts = [], availableAccounts = [] } = defineProps({
+const { banners = [], categories, flashSaleItems = [], availableAccounts = [] } = defineProps({
     banners: { type: Array, default: () => [] },
     categories: { type: Array, required: true },
-    flashSaleProducts: { type: Array, default: () => [] },
+    flashSaleItems: { type: Array, default: () => [] },
     availableAccounts: { type: Array, default: () => [] },
 });
 
@@ -121,13 +121,13 @@ function resetFilters() {
             </div>
         </section>
 
-        <!-- 2. Flash Sale: deretan kartu produk horizontal -->
-        <section v-if="flashSaleProducts.length" id="flash-sale" aria-labelledby="flash-sale-title" class="scroll-mt-32 py-5 sm:py-7">
+        <!-- 2. Flash Sale: deretan kartu produk top up & akun yang saklar flash sale-nya dinyalakan admin -->
+        <section v-if="flashSaleItems.length" id="flash-sale" aria-labelledby="flash-sale-title" class="scroll-mt-32 py-5 sm:py-7">
             <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                 <div class="mb-4 flex items-end justify-between gap-4">
                     <div class="border-l-2 border-brand pl-3">
                         <h2 id="flash-sale-title" class="font-display text-xl font-bold tracking-tight sm:text-2xl">Flash Sale</h2>
-                        <p class="mt-0.5 text-xs text-muted">Item top up siap proses otomatis</p>
+                        <p class="mt-0.5 text-xs text-muted">Harga spesial top up &amp; akun game</p>
                     </div>
                     <a href="#katalog" class="focus-ring inline-flex min-h-11 shrink-0 items-center font-mono text-[11px] uppercase tracking-[0.14em] text-brand-highlight hover:text-text">
                         Lihat semua game
@@ -136,8 +136,8 @@ function resetFilters() {
 
                 <div class="-mx-4 flex snap-x gap-3.5 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
                     <Link
-                        v-for="(item, index) in flashSaleProducts"
-                        :key="item.id"
+                        v-for="(item, index) in flashSaleItems"
+                        :key="`${item.kind}-${item.id}`"
                         :href="item.url"
                         class="focus-ring stagger animate-enter group flex w-56 shrink-0 snap-start flex-col justify-between rounded-lg border border-border bg-surface p-3.5 transition-colors hover:border-brand-highlight sm:w-64"
                         :style="{ '--i': Math.min(index, 10) }"

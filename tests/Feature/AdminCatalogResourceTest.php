@@ -6,6 +6,7 @@ use App\Enums\AccountStatus;
 use App\Filament\Resources\Categories\Pages\ManageCategories;
 use App\Filament\Resources\GameAccounts\Pages\CreateGameAccount;
 use App\Filament\Resources\GameAccounts\Pages\EditGameAccount;
+use App\Filament\Resources\GameAccounts\Pages\ListGameAccounts;
 use App\Filament\Resources\Games\Pages\CreateGame;
 use App\Filament\Resources\Games\Pages\EditGame;
 use App\Filament\Resources\Games\Pages\ListGames;
@@ -31,6 +32,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Number;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -650,5 +652,88 @@ class AdminCatalogResourceTest extends TestCase
 
         Storage::disk('public')->assertExists($path);
         $this->assertSame('WEBP', substr(Storage::disk('public')->get($path), 8, 4));
+    }
+
+    public function test_admin_can_switch_flash_sale_on_for_product_and_account(): void
+    {
+        $game = Game::factory()->create();
+        MeloProduct::factory()->for($game)->create(['sku_code' => 'ML86']);
+
+        Livewire::test(CreateProduct::class)
+            ->fillForm($this->productData($game, ['is_flash_sale' => true]))
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        Livewire::test(CreateGameAccount::class)
+            ->fillForm(['game_id' => $game->id, 'name' => 'Akun Flash', 'price' => '350.000', 'is_flash_sale' => true, 'status' => AccountStatus::Available->value])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $this->assertDatabaseHas('products', ['supplier_sku' => 'ML86', 'is_flash_sale' => true]);
+        $this->assertDatabaseHas('game_accounts', ['name' => 'Akun Flash', 'is_flash_sale' => true]);
+    }
+
+    public function test_bulk_actions_switch_flash_sale_on_and_off_for_products_and_accounts(): void
+    {
+        $products = Product::factory()->count(2)->create();
+        $accounts = GameAccount::factory()->count(2)->create();
+
+        Livewire::test(ListProducts::class)
+            ->selectTableRecords($products->modelKeys())
+            ->callAction(TestAction::make('flashSaleOn')->table()->bulk())
+            ->assertNotified();
+        Livewire::test(ListGameAccounts::class)
+            ->selectTableRecords($accounts->modelKeys())
+            ->callAction(TestAction::make('flashSaleOn')->table()->bulk())
+            ->assertNotified();
+
+        $this->assertSame(2, Product::where('is_flash_sale', true)->count());
+        $this->assertSame(2, GameAccount::where('is_flash_sale', true)->count());
+
+        Livewire::test(ListProducts::class)
+            ->selectTableRecords([$products->first()->getKey()])
+            ->callAction(TestAction::make('flashSaleOff')->table()->bulk());
+        Livewire::test(ListGameAccounts::class)
+            ->selectTableRecords($accounts->modelKeys())
+            ->callAction(TestAction::make('flashSaleOff')->table()->bulk());
+
+        $this->assertSame([$products->last()->getKey()], Product::where('is_flash_sale', true)->pluck('id')->all());
+        $this->assertSame(0, GameAccount::where('is_flash_sale', true)->count());
+    }
+
+    public function test_product_strike_price_must_be_higher_than_price(): void
+    {
+        $game = Game::factory()->create();
+        MeloProduct::factory()->for($game)->create(['sku_code' => 'ML86']);
+
+        Livewire::test(CreateProduct::class)
+            ->fillForm($this->productData($game, ['strike_price' => 20000]))
+            ->call('create')
+            ->assertHasFormErrors(['strike_price']);
+
+        Livewire::test(CreateProduct::class)
+            ->fillForm($this->productData($game, ['strike_price' => 25000]))
+            ->call('create')
+            ->assertHasNoFormErrors();
+    }
+
+    public function test_inline_price_edit_must_stay_below_strike_price_with_readable_messages(): void
+    {
+        $product = Product::factory()->create(['price' => 10000, 'strike_price' => 12000]);
+
+        Livewire::test(ListProducts::class)
+            ->call('updateTableColumnState', 'price', (string) $product->getKey(), '12000')
+            ->assertReturned(['error' => 'Harga jual harus lebih kecil dari harga coret ('.Number::currency(12000, 'IDR', 'id', 0).'). Ubah atau kosongkan harga coret lewat tombol Edit.'])
+            ->call('updateTableColumnState', 'price', (string) $product->getKey(), '-5')
+            ->assertReturned(['error' => 'Harga jual tidak boleh negatif.'])
+            ->call('updateTableColumnState', 'price', (string) $product->getKey(), '10.5')
+            ->assertReturned(['error' => 'Harga jual harus berupa angka bulat tanpa titik atau koma.']);
+
+        $this->assertSame(10000, $product->refresh()->price);
+
+        Livewire::test(ListProducts::class)
+            ->call('updateTableColumnState', 'price', (string) $product->getKey(), '11500');
+
+        $this->assertSame(11500, $product->refresh()->price);
     }
 }

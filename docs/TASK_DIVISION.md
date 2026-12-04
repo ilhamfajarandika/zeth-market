@@ -67,6 +67,7 @@ Prop `links` dihapus 2026-11-28, diganti `route()` Ziggy.
 | Komponen  | Prop            | Field                                                                                                         |
 | --------- | --------------- | ------------------------------------------------------------------------------------------------------------- |
 | `Home`    | `categories[]`  | `slug`, `name`, `games[]` → `slug`, `name`, `publisher`, `url`, `thumbnailUrl`, `isPopular`                    |
+| `Home`    | `flashSaleItems[]` | `kind` (`product`/`account`), `id`, `name`, `gameName`, `gameThumbnailUrl`, `price`, `strikePrice`, `discountPercent`, `url` (akun juga `isFlashSale`). Hanya item dengan `is_flash_sale` menyala. Kosong = section dan link nav Flash Sale disembunyikan |
 | `Game`    | `game`          | field game di atas + `bannerUrl`, `instruction`, `requiresZoneId`, `userIdLabel`, `zoneIdLabel`               |
 | `Game`    | `productGroups[]` | `label`, `products[]` → `id`, `name`, `description`, `price`, `strikePrice`, `isAccount`, `stock`           |
 | `Game`    | `paymentChannels[]` | `code`, `name`, `group` (`QRIS`/`E-Wallet`/`Virtual Account`/`Lainnya`), `iconUrl`, `fee`, `total` (rupiah terformat). Kosong kecuali query `?product={id}` menunjuk produk top up aktif milik game ini |

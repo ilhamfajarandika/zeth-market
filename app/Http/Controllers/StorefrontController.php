@@ -42,12 +42,12 @@ class StorefrontController extends Controller
             ])
             ->values();
 
+        // Flash Sale = item yang saklarnya dinyalakan admin; harga tetap harga jual + harga coret.
         $flashSaleProducts = Product::query()
             ->active()
+            ->where('is_flash_sale', true)
             ->whereHas('game', fn ($query) => $query->where('is_active', true))
             ->with('game')
-            ->orderByRaw('CASE WHEN strike_price IS NOT NULL AND strike_price > price THEN 0 ELSE 1 END')
-            ->orderBy('price')
             ->limit(8)
             ->get()
             ->map(function (Product $product): array {
@@ -57,6 +57,7 @@ class StorefrontController extends Controller
                     : null;
 
                 return [
+                    'kind' => 'product',
                     'id' => $product->id,
                     'name' => $product->name,
                     'gameName' => $product->game->name,
@@ -68,6 +69,23 @@ class StorefrontController extends Controller
                 ];
             })
             ->values();
+
+        $flashSaleAccounts = GameAccount::query()
+            ->where('status', AccountStatus::Available)
+            ->where('is_flash_sale', true)
+            ->with('game')
+            ->orderBy('price')
+            ->limit(8)
+            ->get()
+            ->map(fn (GameAccount $account): array => [
+                'kind' => 'account',
+                'id' => $account->id,
+                'name' => $account->name,
+                'gameName' => $account->game->name,
+                'gameThumbnailUrl' => $account->game->thumbnail ? Storage::disk('public')->url($account->game->thumbnail) : null,
+                ...$this->accountPrices($account),
+                'url' => route('account.show', $account),
+            ]);
 
         $availableAccounts = GameAccount::query()
             ->where('status', AccountStatus::Available)
@@ -99,7 +117,7 @@ class StorefrontController extends Controller
                 'name' => $category->name,
                 'games' => $category->games->map(fn (Game $game): array => $this->gameSummary($game))->values(),
             ])->values(),
-            'flashSaleProducts' => $flashSaleProducts,
+            'flashSaleItems' => $flashSaleProducts->concat($flashSaleAccounts)->values(),
             'availableAccounts' => $availableAccounts,
         ]);
     }
@@ -215,7 +233,7 @@ class StorefrontController extends Controller
     }
 
     /**
-     * @return array{id: int, name: string, group: ?string, price: string, strikePrice: ?string}
+     * @return array{id: int, name: string, group: ?string, price: string, strikePrice: ?string, isFlashSale: bool}
      */
     private function productCard(Product $product): array
     {
@@ -227,6 +245,7 @@ class StorefrontController extends Controller
             'group' => $product->group,
             'price' => $this->rupiah($product->price),
             'strikePrice' => $hasStrikePrice ? $this->rupiah($product->strike_price) : null,
+            'isFlashSale' => $product->is_flash_sale,
         ];
     }
 
@@ -251,7 +270,7 @@ class StorefrontController extends Controller
     }
 
     /**
-     * @return array{price: string, strikePrice: ?string, discountPercent: ?int}
+     * @return array{price: string, strikePrice: ?string, discountPercent: ?int, isFlashSale: bool}
      */
     private function accountPrices(GameAccount $account): array
     {
@@ -261,6 +280,7 @@ class StorefrontController extends Controller
             'price' => $this->rupiah($account->price),
             'strikePrice' => $discountPercent !== null ? $this->rupiah($account->strike_price) : null,
             'discountPercent' => $discountPercent,
+            'isFlashSale' => $account->is_flash_sale,
         ];
     }
 
