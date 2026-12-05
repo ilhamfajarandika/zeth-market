@@ -558,6 +558,17 @@ Tripay diganti Duitku (keputusan PO): `DuitkuService`, `DuitkuCallbackController
 - Test baru: 3 `StorefrontTest`, 4 `AdminCatalogResourceTest`. Suite penuh `INERTIA_SSR_ENABLED=false php artisan test --compact`: 227 test, 221 lulus, 6 gagal (semua M15 b, sama seperti sebelumnya). **Belum dicek di browser.**
 - Developer: jalankan `php artisan migrate` di DB lokal.
 
+### 2026-12-05 — Teks bantuan form Kategori
+
+- Form Kategori admin (`CategoryResource`): label Indonesia (Nama, Urutan) dan teks bantuan di setiap field yang menjelaskan kegunaannya (filter di beranda, slug otomatis, urutan, efek nonaktif). Perilaku tidak berubah.
+- Urutan menu grup Katalog: Kategori, Game, Produk, Banner, Akun Game (`navigationSort` 1–5; sebelumnya Banner dan Produk sama-sama 3). Suite penuh `INERTIA_SSR_ENABLED=false php artisan test --compact`: 227 test, 221 lulus, 6 gagal (semua M15 b, sama seperti sebelumnya).
+
+### 2026-12-06 — "Most Searched" jadi "Trending"
+
+- Section beranda, menu nav (`LandingLayout.vue`), dan anchor diganti dari "Most Searched"/`#populer` menjadi "Trending"/`#trending`. Subjudul: "Game yang lagi ramai diisi ulang". Alasan: label lama menyiratkan data pencarian, padahal isinya game yang ditandai admin.
+- Pengaturan lewat toggle per game yang sudah ada (kolom `games.is_popular`, tanpa migration): label di form dan tabel Game admin diganti "Trending" plus teks bantuan. Halaman Settings terpisah tidak dibuat (keputusan PO: pakai toggle per game).
+- Suite penuh `INERTIA_SSR_ENABLED=false php artisan test --compact`: 6 gagal yang sama (M15 b), terkonfirmasi gagal juga tanpa perubahan ini. Tanpa `INERTIA_SSR_ENABLED=false` dan dengan `public/hot` ada, 11 gagal karena Inertia memanggil dev server Vite. **Belum dicek di browser.**
+
 ## 7. Pekerjaan Berikutnya
 
 0. Jawab pertanyaan di [`CORE_SYSTEM_REVIEW.md`](CORE_SYSTEM_REVIEW.md) §5 (review core system 2026-11-16). Dokumen itu juga mencatat keputusan baru yang belum masuk `PROJECT_SPEC.md` §13: akun dijual manual via WhatsApp (K1), kolom uang jadi integer dengan pengecualian edit migration (K2), dan pengujian pembayaran tanpa tampilan (K3).

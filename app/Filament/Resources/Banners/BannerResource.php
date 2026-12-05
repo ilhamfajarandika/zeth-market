@@ -27,7 +27,7 @@ class BannerResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Banner';
 
-    protected static ?int $navigationSort = 3;
+    protected static ?int $navigationSort = 4;
 
     protected static ?string $recordTitleAttribute = 'title';
 

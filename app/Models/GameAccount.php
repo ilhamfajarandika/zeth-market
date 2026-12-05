@@ -51,7 +51,7 @@ class GameAccount extends Model
      */
     public function discountPercent(): ?int
     {
-        if ($this->strike_price === null || $this->strike_price <= $this->price) {
+        if ($this->strike_price <= $this->price) {
             return null;
         }
 

@@ -87,7 +87,8 @@ class GameForm
                     ->label('Aktif')
                     ->default(true),
                 Toggle::make('is_popular')
-                    ->label('Populer'),
+                    ->label('Trending')
+                    ->helperText('Tampil di section Trending beranda. Jika tidak ada yang ditandai, 6 game pertama dipakai.'),
                 TextInput::make('sort')
                     ->required()
                     ->integer()

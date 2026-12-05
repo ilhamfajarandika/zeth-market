@@ -48,6 +48,7 @@ class GamesTable
                 IconColumn::make('is_active')
                     ->boolean(),
                 IconColumn::make('is_popular')
+                    ->label('Trending')
                     ->boolean(),
                 TextColumn::make('sort')
                     ->numeric()

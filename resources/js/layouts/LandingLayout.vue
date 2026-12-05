@@ -20,7 +20,7 @@ const hasFlashSale = computed(() => (page.props.flashSaleItems ?? []).length > 0
 const navItems = computed(() => [
     { label: 'Beranda', href: '#beranda' },
     ...(hasFlashSale.value ? [{ label: 'Flash Sale', href: '#flash-sale' }] : []),
-    { label: 'Most Searched', href: '#populer' },
+    { label: 'Trending', href: '#trending' },
     { label: 'Katalog Game', href: '#katalog' },
     { label: 'Akun Game', href: '#akun-game' },
     { label: 'FAQ', href: '#faq' },

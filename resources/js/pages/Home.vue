@@ -177,12 +177,12 @@ function resetFilters() {
             </div>
         </section>
 
-        <!-- 3. Most Searched: grid kartu bergambar game populer -->
-        <section v-if="popularGames.length" id="populer" aria-labelledby="populer-title" class="scroll-mt-32 py-5 sm:py-7">
+        <!-- 3. Trending: grid kartu game yang ditandai admin (toggle "Trending" di form Game) -->
+        <section v-if="popularGames.length" id="trending" aria-labelledby="trending-title" class="scroll-mt-32 py-5 sm:py-7">
             <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                 <div class="mb-4 border-l-2 border-brand pl-3">
-                    <h2 id="populer-title" class="font-display text-xl font-bold tracking-tight sm:text-2xl">Most Searched</h2>
-                    <p class="mt-0.5 text-xs text-muted">Game yang paling sering diisi ulang</p>
+                    <h2 id="trending-title" class="font-display text-xl font-bold tracking-tight sm:text-2xl">Trending</h2>
+                    <p class="mt-0.5 text-xs text-muted">Game yang lagi ramai diisi ulang</p>
                 </div>
 
                 <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-3.5 md:grid-cols-4 lg:grid-cols-6">
