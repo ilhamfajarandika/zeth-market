@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\CustomerAuthController;
 use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\MemberController;
 use App\Http\Controllers\NicknameCheckController;
 use App\Http\Controllers\OrderHistoryController;
 use App\Http\Controllers\StorefrontController;
@@ -16,6 +17,8 @@ Route::controller(StorefrontController::class)->group(function () {
     Route::get('/invoice/{order}', 'invoice')->name('invoice.show');
     Route::get('/cek-pesanan', 'orderLookup')->name('cek-pesanan');
 });
+
+Route::get('/member', MemberController::class)->name('member.index');
 
 // Throttle: setiap checkout membuat transaksi Duitku.
 Route::post('/game/{game}/checkout', [CheckoutController::class, 'store'])
