@@ -98,9 +98,9 @@ Status: ✅ ada di kode · ➕ direkomendasikan untuk dibuat (lokasi yang harus 
 
 ```
 app/
-├── Enums/                                          ✅ OrderStatus, AccountStatus, UserRole
+├── Enums/                                          ✅ OrderStatus, AccountStatus, UserRole, ContactType
 ├── Filament/
-│   ├── Resources/                                  ✅ Categories, Games, Products, GameAccounts, Orders
+│   ├── Resources/                                  ✅ Categories, Games, Products, GameAccounts, Orders, Contacts
 │   │   └── Users/ (Pelanggan)                      ➕
 │   └── Widgets/StoreOverview.php                   ✅
 ├── Http/

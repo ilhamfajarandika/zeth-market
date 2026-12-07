@@ -98,6 +98,7 @@ Lokasi & detail:
 | M24 | Batas input (`border-border`, putih 10%) hanya 1.23–1.27:1 terhadap latar. WCAG 1.4.11 minta 3:1 untuk batas kontrol | Kolom isian sulit terlihat bagi pengguna low vision | Terbuka (keputusan desain: naikkan kontras batas) |
 | M25 | Warna admin (`AdminPanelProvider`, gray-50 `#f4f6fb`) tidak mengikuti `--color-text` `#ffffff` di storefront. Tes admin tidak memeriksa teks | Teks admin dan storefront sedikit berbeda | Terbuka |
 | M26 | `Invoice.vue`: komentar bilang polling tiap 5 detik, tetapi `usePoll(1000, …)` memanggil server tiap 1 detik per tab invoice yang terbuka | Beban request berlebih saat banyak pembeli menunggu pembayaran | Terbuka (ditemukan 2026-11-30, belum diubah) |
+| M27 | `TASK_DIVISION.md` §3.3 bilang prop `links` dihapus 2026-11-28, tetapi `HandleInertiaRequests` masih membagikan `links` dan `links.whatsapp` dipakai `LandingLayout`, `AppLayout`, `Home.vue` | Dokumen kontrak FE ↔ BE tidak sesuai kode | Terbuka (ditemukan 2026-12-06, belum diubah) |
 
 Detail:
 - **M1:** `StorefrontController::invoice`. Kredensial akun tidak ada lagi di sistem (2026-11-22). Yang masih terbuka: nomor SN dan data pesanan.
@@ -568,6 +569,43 @@ Tripay diganti Duitku (keputusan PO): `DuitkuService`, `DuitkuCallbackController
 - Section beranda, menu nav (`LandingLayout.vue`), dan anchor diganti dari "Most Searched"/`#populer` menjadi "Trending"/`#trending`. Subjudul: "Game yang lagi ramai diisi ulang". Alasan: label lama menyiratkan data pencarian, padahal isinya game yang ditandai admin.
 - Pengaturan lewat toggle per game yang sudah ada (kolom `games.is_popular`, tanpa migration): label di form dan tabel Game admin diganti "Trending" plus teks bantuan. Halaman Settings terpisah tidak dibuat (keputusan PO: pakai toggle per game).
 - Suite penuh `INERTIA_SSR_ENABLED=false php artisan test --compact`: 6 gagal yang sama (M15 b), terkonfirmasi gagal juga tanpa perubahan ini. Tanpa `INERTIA_SSR_ENABLED=false` dan dengan `public/hot` ada, 11 gagal karena Inertia memanggil dev server Vite. **Belum dicek di browser.**
+
+### 2026-12-06 — Format User ID / Zone ID tanpa mengetik regex
+
+- Form Game admin: `user_id_regex`/`zone_id_regex` tidak lagi diketik. Keduanya jadi field tersembunyi yang diisi lewat modal "Atur format" (ikon pensil): jenis karakter (angka saja / huruf dan angka), panjang minimal, panjang maksimal. Field tampilan `user_id_format`/`zone_id_format` (tidak disimpan) menunjukkan kalimat seperti "Angka saja, maksimal 6 digit". User ID punya tombol "Hapus format" (kosong = semua isian diterima).
+- Regex lama yang bukan bentuk buatan modal tetap tersimpan dan dipakai, tampil sebagai "Format khusus: …" sampai admin mengatur ulang. Validasi `validRegex` tetap ada di field tersembunyi.
+- Tabel Game menampilkan kalimat format, bukan regex. Kolom DB dan checkout tidak berubah (tanpa migration).
+- Kode: `GameForm::idFormatFields()`, `buildIdPattern()`, `parseIdPattern()`, `describeIdPattern()`. Test baru di `AdminCatalogResourceTest` (4), dua test lama disesuaikan (error key `zone_id_format`, isi zone lewat modal).
+- Suite penuh `INERTIA_SSR_ENABLED=false php artisan test --compact`: 231 test, 225 lulus, 6 gagal (semua M15 b, sama seperti sebelumnya). **Belum dicek di browser.**
+
+### 2026-12-06 — Kontak toko (CRUD admin + footer storefront)
+
+- Keputusan PO 2026-12-06 (dicatat di `PROJECT_SPEC.md` §13): daftar kontak dikelola admin, tampil di footer semua halaman, WhatsApp aktif pertama menggantikan `ADMIN_WHATSAPP`.
+- Migration `2026_12_06_055616_create_contacts_table` (tabel `contacts`, lihat `DATABASE_DESIGN.md`). Model `Contact`, enum `ContactType`, factory (state `whatsapp()`).
+- Admin: menu **Pengaturan > Kontak** (`ContactResource`, simple/modal): jenis, isi kontak (divalidasi per jenis lewat `ContactType::url()`, nomor WA boleh pakai spasi/strip), teks tampilan opsional, urutan (drag untuk mengurutkan), aktif.
+- Storefront: prop bersama `contacts` (lazy) dan komponen `ContactLinks.vue` di footer `LandingLayout` dan `AppLayout` ("Hubungi Kami", label jenis + teks, link eksternal di tab baru, email lewat `mailto:`). Tanpa ikon brand (butuh paket baru).
+- Nomor WA admin disatukan di `Contact::adminWhatsappDigits()` (dipakai `HandleInertiaRequests` dan `StorefrontController::accountWhatsappUrl`), sekali hitung per request. Prop `links` kini lazy.
+- Test baru: `ContactTest` (5). Suite penuh `INERTIA_SSR_ENABLED=false php artisan test --compact`: 236 test, 230 lulus, 6 gagal (semua M15 b, sama seperti sebelumnya). `npm run build` lulus. **Belum dicek di browser.**
+- Developer: jalankan `php artisan migrate` di DB lokal (tanpa itu semua halaman storefront error karena tabel `contacts` belum ada).
+
+### 2026-12-06 — Desain ulang footer storefront
+
+- Footer `LandingLayout` dan `AppLayout` kini satu komponen `SiteFooter.vue` (menggantikan `ContactLinks.vue`, dihapus): kiri logo + deskripsi, tengah "Jelajahi" (Beranda, Katalog Game, Cek Pesanan, Cara Top Up & FAQ), kanan "Hubungi Kami" berupa kartu kontak (monogram WA/IG/TT/FB/TG/@, teks tampilan, jenis, panah). Bawah: hak cipta dan "Kembali ke atas". Garis gradasi brand di atas dan cahaya magenta samar.
+- Kolom kontak tidak tampil bila belum ada kontak aktif. Mobile: kolom bertumpuk, kartu kontak 2 kolom mulai `sm`.
+- `npm run build` lulus. **Belum dicek di browser** (tidak ada browser headless di mesin dev).
+
+### 2026-12-06 — Pencarian game pindah ke header (autocomplete)
+
+- Input "Cari game atau publisher" dipindah dari section Katalog ke header `LandingLayout` (slot `search`; diisi `Home.vue`). Desktop `lg+`: di baris header antara logo dan menu. Di bawah `lg`: baris sendiri di bawah header.
+- Komponen baru `GameSearch.vue`: combobox autocomplete (WAI-ARIA `role="combobox"` + `listbox`), maks. 6 saran berisi thumbnail, nama, publisher; nama berawalan kata kunci didahulukan. Panah atas/bawah memilih, Enter membuka halaman game (saran pertama bila belum memilih), Esc menutup/mengosongkan, klik saran membuka game. Jumlah saran diumumkan ke pembaca layar.
+- **Perubahan perilaku:** katalog tidak lagi difilter oleh teks pencarian; hanya tab kategori. Pencarian kini langsung membuka halaman game.
+- `npm run build` lulus, `StorefrontTest` 32/32 lulus (tidak ada test untuk interaksi Vue). **Belum dicek di browser.**
+
+### 2026-12-06 — Pencarian header juga untuk item top up dan akun
+
+- Endpoint baru `GET /cari?q=` (`StorefrontController::search`, route `search`, throttle 60/menit, terdaftar di `config/ziggy.php`). Mengembalikan JSON `{games, products, accounts}` berupa array eksplisit (tanpa harga modal/SKU): maks. 5 game (aktif, kategori aktif), 6 item top up (aktif, game aktif, termurah dulu, `url` ke halaman game dengan `?product=` sehingga item langsung terpilih), 4 akun `available` (termurah dulu). Setiap kata kunci harus cocok di nama item/akun atau nama game-nya ("mobile 86"). Karakter `%`/`_` dibuang; kata kunci kosong setelah dibersihkan → hasil kosong.
+- `GameSearch.vue` diganti `StoreSearch.vue`: ambil saran dari server (debounce 250 ms, request lama dibatalkan), tampil berkelompok Game / Item Top Up / Akun Game dengan thumbnail dan harga, keyboard tetap sama. Placeholder: "Cari game, diamond, atau akun".
+- Test baru `StorefrontSearchTest` (6). Suite penuh: 241 test, 235 lulus, 6 gagal (M15 b, sama). `npm run build` lulus. Dicoba `curl` ke server dev lokal: `?q=diamond` mengembalikan item Free Fire. **UI belum dicek di browser.**
 
 ## 7. Pekerjaan Berikutnya
 

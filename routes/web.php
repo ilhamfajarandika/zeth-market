@@ -17,6 +17,11 @@ Route::controller(StorefrontController::class)->group(function () {
     Route::get('/cek-pesanan', 'orderLookup')->name('cek-pesanan');
 });
 
+// Dipanggil per ketikan (debounce 250 ms) dari pencarian header beranda.
+Route::get('/cari', [StorefrontController::class, 'search'])
+    ->middleware('throttle:60,1')
+    ->name('search');
+
 // Throttle: setiap checkout membuat transaksi Duitku.
 Route::post('/game/{game}/checkout', [CheckoutController::class, 'store'])
     ->middleware('throttle:10,1')

@@ -11,6 +11,7 @@ use App\Filament\Resources\Games\Pages\CreateGame;
 use App\Filament\Resources\Games\Pages\EditGame;
 use App\Filament\Resources\Games\Pages\ListGames;
 use App\Filament\Resources\Games\RelationManagers\MeloProductsRelationManager;
+use App\Filament\Resources\Games\Schemas\GameForm;
 use App\Filament\Resources\Products\Pages\CreateProduct;
 use App\Filament\Resources\Products\Pages\EditProduct;
 use App\Filament\Resources\Products\Pages\ListProducts;
@@ -164,7 +165,49 @@ class AdminCatalogResourceTest extends TestCase
         Livewire::test(CreateGame::class)
             ->fillForm($this->gameData(['requires_zone_id' => true, 'zone_id_label' => '', 'zone_id_regex' => '']))
             ->call('create')
-            ->assertHasFormErrors(['zone_id_label' => 'required', 'zone_id_regex' => 'required']);
+            ->assertHasFormErrors(['zone_id_label' => 'required', 'zone_id_format' => 'required']);
+    }
+
+    public function test_zone_id_format_modal_builds_the_regex_and_shows_readable_text(): void
+    {
+        Livewire::test(CreateGame::class)
+            ->fillForm($this->gameData(['requires_zone_id' => true, 'zone_id_label' => 'Zone ID']))
+            ->callAction(TestAction::make('setZoneIdFormat')->schemaComponent('zone_id_format'), ['charset' => 'digits', 'min' => 3, 'max' => 5])
+            ->assertHasNoFormComponentActionErrors()
+            ->assertFormSet(['zone_id_regex' => '^\d{3,5}$', 'zone_id_format' => 'Angka saja, 3–5 digit'])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame('^\d{3,5}$', Game::query()->where('slug', 'free-fire')->value('zone_id_regex'));
+    }
+
+    public function test_id_format_modal_rejects_max_below_min(): void
+    {
+        Livewire::test(CreateGame::class)
+            ->callAction(TestAction::make('setUserIdFormat')->schemaComponent('user_id_format'), ['charset' => 'alnum', 'min' => 8, 'max' => 4])
+            ->assertHasActionErrors(['max']);
+    }
+
+    public function test_edit_form_describes_saved_id_formats_and_can_clear_user_id_format(): void
+    {
+        $game = Game::factory()->withZone()->create(['user_id_regex' => '^\d{6,12}$', 'zone_id_regex' => '^[a-z]+$']);
+
+        Livewire::test(EditGame::class, ['record' => $game->getRouteKey()])
+            ->assertFormSet(['user_id_format' => 'Angka saja, 6–12 digit', 'zone_id_format' => 'Format khusus: ^[a-z]+$'])
+            ->callAction(TestAction::make('clearUserIdFormat')->schemaComponent('user_id_format'))
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertNull($game->refresh()->user_id_regex);
+        $this->assertSame('^[a-z]+$', $game->zone_id_regex);
+    }
+
+    public function test_id_pattern_text_matches_the_built_regex(): void
+    {
+        $this->assertSame('^\d{6}$', GameForm::buildIdPattern('digits', 6, 6));
+        $this->assertSame('Angka saja, tepat 6 digit', GameForm::describeIdPattern('^\d{6}$'));
+        $this->assertSame('Huruf dan angka, maksimal 6 karakter', GameForm::describeIdPattern(GameForm::buildIdPattern('alnum', 1, 6)));
+        $this->assertNull(GameForm::describeIdPattern(null));
     }
 
     public function test_selecting_melo_brand_fills_game_defaults_without_overwriting_manual_input(): void
@@ -197,7 +240,8 @@ class AdminCatalogResourceTest extends TestCase
                 'requires_zone_id' => true,
                 'zone_id_label' => 'Zone ID',
             ])
-            ->fillForm(['slug' => 'ml-custom', 'zone_id_regex' => '^\d{3,5}$'])
+            ->fillForm(['slug' => 'ml-custom'])
+            ->callAction(TestAction::make('setZoneIdFormat')->schemaComponent('zone_id_format'), ['charset' => 'digits', 'min' => 3, 'max' => 5])
             ->call('create')
             ->assertHasNoFormErrors();
 

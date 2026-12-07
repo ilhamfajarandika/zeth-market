@@ -3,12 +3,11 @@ import { Link, router, usePage } from '@inertiajs/vue3';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { route } from 'ziggy-js';
 import BrandLogo from '../components/BrandLogo.vue';
+import SiteFooter from '../components/SiteFooter.vue';
 
 const page = usePage();
-const appName = computed(() => page.props.appName ?? 'Zeth Market');
 const authUser = computed(() => page.props.auth?.user ?? null);
 const whatsappUrl = computed(() => page.props.links?.whatsapp ?? null);
-const year = new Date().getFullYear();
 
 function logout() {
     closeMenu();
@@ -86,6 +85,11 @@ onBeforeUnmount(() => {
                     <BrandLogo />
                 </Link>
 
+                <!-- Pencarian game (diisi halaman lewat slot). Di bawah lg: baris sendiri di bawah, karena menu desktop sudah memenuhi baris ini. -->
+                <div v-if="$slots.search" class="hidden min-w-0 flex-1 lg:block lg:max-w-md">
+                    <slot name="search" />
+                </div>
+
                 <nav class="hidden items-center gap-6 md:ml-auto md:flex" aria-label="Aksi utama">
                     <a
                         href="#beranda"
@@ -145,6 +149,10 @@ onBeforeUnmount(() => {
                     </svg>
                     Menu
                 </button>
+            </div>
+
+            <div v-if="$slots.search" class="border-t border-border px-4 py-2.5 sm:px-6 lg:hidden">
+                <slot name="search" />
             </div>
 
             <!-- Baris 2: menu navigasi di bawah logo (desktop dan tablet) -->
@@ -254,10 +262,6 @@ onBeforeUnmount(() => {
             <slot />
         </main>
 
-        <footer class="mt-10 border-t border-border bg-surface">
-            <p class="mx-auto max-w-7xl px-4 py-6 text-sm leading-relaxed text-muted sm:px-6 lg:px-8">
-                Top up game dan beli akun game dengan proses otomatis. Pilih game, masukkan ID, bayar, lalu pantau status pesanan. &copy; {{ year }} {{ appName }}. Semua hak dilindungi.
-            </p>
-        </footer>
+        <SiteFooter class="mt-10" />
     </div>
 </template>

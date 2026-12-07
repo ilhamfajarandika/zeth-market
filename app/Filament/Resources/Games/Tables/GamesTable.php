@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Games\Tables;
 
 use App\Filament\Resources\Games\Actions\SyncMeloProductsAction;
+use App\Filament\Resources\Games\Schemas\GameForm;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -42,9 +43,11 @@ class GamesTable
                 TextColumn::make('zone_id_label')
                     ->searchable(),
                 TextColumn::make('user_id_regex')
-                    ->searchable(),
+                    ->label('Format User ID')
+                    ->formatStateUsing(fn (?string $state): ?string => GameForm::describeIdPattern($state)),
                 TextColumn::make('zone_id_regex')
-                    ->searchable(),
+                    ->label('Format Zone ID')
+                    ->formatStateUsing(fn (?string $state): ?string => GameForm::describeIdPattern($state)),
                 IconColumn::make('is_active')
                     ->boolean(),
                 IconColumn::make('is_popular')

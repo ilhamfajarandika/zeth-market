@@ -59,6 +59,7 @@ Route pelanggan (login, register, riwayat), checkout, dan cek status order: ⏳ 
 | `appName`           | Nama aplikasi (`config('app.name')`)     |
 | `logoUrl`           | URL logo (`public/images/logo.png`)      |
 | `auth.user`         | `{ name, email }` user login, atau `null` |
+| `contacts`          | Kontak aktif urut `sort`: `{ type, typeLabel, label, url }` (footer, `ContactLinks.vue`) |
 
 Prop `links` dihapus 2026-11-28, diganti `route()` Ziggy.
 

@@ -4,6 +4,7 @@ import { computed, shallowRef } from 'vue';
 import AccountCarousel from '../components/AccountCarousel.vue';
 import BannerSlideshow from '../components/BannerSlideshow.vue';
 import GameCover from '../components/GameCover.vue';
+import StoreSearch from '../components/StoreSearch.vue';
 import BaseBadge from '../components/ui/BaseBadge.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
@@ -18,7 +19,6 @@ const { banners = [], categories, flashSaleItems = [], availableAccounts = [] } 
 
 const ALL_CATEGORIES = 'all';
 
-const query = shallowRef('');
 const activeCategory = shallowRef(ALL_CATEGORIES);
 
 const categoryTabs = computed(() => [{ slug: ALL_CATEGORIES, name: 'Semua' }, ...categories]);
@@ -33,17 +33,11 @@ const popularGames = computed(() => {
     return popular.length ? popular : allGames.value.slice(0, 6);
 });
 
-const filteredGames = computed(() => {
-    const keyword = query.value.toLowerCase().trim();
+const filteredGames = computed(() =>
+    allGames.value.filter((game) => activeCategory.value === ALL_CATEGORIES || activeCategory.value === game.category),
+);
 
-    return allGames.value.filter(
-        (game) =>
-            (activeCategory.value === ALL_CATEGORIES || activeCategory.value === game.category) &&
-            `${game.name} ${game.publisher ?? ''}`.toLowerCase().includes(keyword),
-    );
-});
-
-const hasActiveFilter = computed(() => activeCategory.value !== ALL_CATEGORIES || query.value.trim() !== '');
+const hasActiveFilter = computed(() => activeCategory.value !== ALL_CATEGORIES);
 
 // Foto akun belum punya kolom di database (diisi admin nanti). Sementara memakai gambar banner sebagai contoh.
 const accountSlides = computed(() =>
@@ -85,7 +79,6 @@ const faqs = [
 ];
 
 function resetFilters() {
-    query.value = '';
     activeCategory.value = ALL_CATEGORIES;
 }
 
@@ -95,6 +88,10 @@ function resetFilters() {
     <Head title="Top up game & akun game" />
 
     <LandingLayout>
+        <template #search>
+            <StoreSearch />
+        </template>
+
         <!-- 1. Hero: banner atau kartu sapaan -->
         <section class="mx-auto max-w-7xl px-4 pt-4 pb-6 sm:px-6 sm:pt-6 sm:pb-8 lg:px-8">
             <div class="grid">
@@ -205,29 +202,12 @@ function resetFilters() {
             </div>
         </section>
 
-        <!-- 4. Katalog semua game: pencarian, tab kategori, grid kartu -->
+        <!-- 4. Katalog semua game: tab kategori, grid kartu (pencarian ada di header) -->
         <section id="katalog" aria-labelledby="katalog-title" class="scroll-mt-32 py-5 sm:py-7">
             <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-                    <div class="border-l-2 border-brand pl-3">
-                        <h2 id="katalog-title" class="font-display text-xl font-bold tracking-tight sm:text-2xl">Katalog Game</h2>
-                        <p class="mt-0.5 text-xs text-muted">{{ allGames.length }} game tersedia</p>
-                    </div>
-
-                    <label class="relative w-full sm:w-72">
-                        <span class="sr-only">Cari game</span>
-                        <svg class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
-                        </svg>
-                        <input
-                            v-model="query"
-                            type="search"
-                            autocomplete="off"
-                            spellcheck="false"
-                            placeholder="Cari game atau publisher"
-                            class="focus-ring h-11 w-full rounded-lg border border-border bg-surface pr-3 pl-9 text-sm text-text placeholder:text-muted focus:border-brand-highlight"
-                        />
-                    </label>
+                <div class="border-l-2 border-brand pl-3">
+                    <h2 id="katalog-title" class="font-display text-xl font-bold tracking-tight sm:text-2xl">Katalog Game</h2>
+                    <p class="mt-0.5 text-xs text-muted">{{ allGames.length }} game tersedia</p>
                 </div>
 
                 <div v-if="categories.length > 1" class="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0 [&::-webkit-scrollbar]:hidden" role="group" aria-label="Filter kategori">
@@ -272,7 +252,7 @@ function resetFilters() {
                     :title="hasActiveFilter ? 'Game tidak ditemukan' : 'Katalog belum tersedia'"
                     :description="
                         hasActiveFilter
-                            ? 'Tidak ada game yang cocok dengan pencarian atau kategori yang dipilih.'
+                            ? 'Belum ada game di kategori yang dipilih.'
                             : 'Daftar game akan tampil di sini setelah ditambahkan oleh admin.'
                     "
                 >

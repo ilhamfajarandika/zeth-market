@@ -20,6 +20,7 @@ return [
         'nickname.check',
         'invoice.show',
         'cek-pesanan',
+        'search',
         'orders.index',
         'login',
         'login.store',

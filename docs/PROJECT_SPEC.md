@@ -186,3 +186,4 @@ Catatan:
 | 2026-11-17 | Akun game hanya display, dijual manual di luar sistem; admin mengubah status akun (terjual dll.) di admin panel. Checkout, order, dan callback hanya untuk top up (K1) | PO |
 | 2026-11-22 | Semua produk adalah top up (kolom `products.type` dan `orders.product_type` dihapus). Akun game dipisah ke tabel `game_accounts` yang berdiri sendiri, tanpa kredensial di sistem. Stok/reservasi akun (`AccountStockService`, `accounts:release-expired`) dihapus | PO |
 | 2026-12-04 | Flash sale (P12): saklar on/off per item untuk top up dan akun game, memakai harga jual dan harga coret yang sudah ada (tanpa harga flash terpisah), tanpa jadwal, tanpa kuota | PO |
+| 2026-12-06 | Kontak toko dikelola admin (tabel `contacts`, menu Pengaturan > Kontak) dan tampil di footer semua halaman storefront. WhatsApp aktif pertama menggantikan `ADMIN_WHATSAPP` untuk tombol WhatsApp; `.env` jadi cadangan | PO |

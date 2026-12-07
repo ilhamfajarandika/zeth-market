@@ -17,6 +17,7 @@
 | `game_accounts` | Akun game yang dijual (1 baris = 1 akun), tanpa kredensial | `2026_11_22_204917` (menggantikan `000600`), kolom `images` di `2026_11_27_053142` |
 | `api_logs`      | Log request/callback payment & supplier       | `000700`                 |
 | `settings`      | Pengaturan key-value (nama situs, dll.)       | `000800`                 |
+| `contacts`      | Kontak toko untuk footer storefront (WA, IG, dll.) | `2026_12_06_055616` (nama lengkap) |
 
 Catatan:
 1. Nama lengkap file: `database/migrations/2026_11_11_<nomor>_*.php`. Kolom `role` dan `whatsapp` di `users` ditambahkan oleh `2026_11_11_000100_add_role_to_users_table.php` (`balance` juga, lalu dihapus oleh `2026_11_22_120007`).
@@ -239,7 +240,20 @@ Akun game yang dijual, terpisah dari `products` (keputusan PO 2026-11-22, migrat
 | `value` | TEXT N     |            |
 
 - Diakses lewat `Setting::get()` dengan cache.
-- Isi yang dibutuhkan (nama situs, kontak CS, dll.): [TBD].
+- Isi yang dibutuhkan (nama situs, dll.): [TBD]. Kontak CS tidak di sini, tetapi di tabel `contacts`.
+
+### `contacts`
+
+| Kolom       | Tipe            | Keterangan                                                    |
+| ----------- | --------------- | ------------------------------------------------------------- |
+| `type`      | VARCHAR(20)     | `App\Enums\ContactType`: whatsapp, instagram, tiktok, facebook, telegram, email |
+| `label`     | VARCHAR(100) N  | Teks tampilan; kosong = tampilkan `value`                     |
+| `value`     | VARCHAR         | Nomor WA, username, atau email (bukan URL)                    |
+| `sort`      | INT UNSIGNED    | Default 0                                                     |
+| `is_active` | BOOLEAN         | Default true                                                  |
+
+- Link dibangun server dari `value` dengan host tetap (`ContactType::url()`), jadi admin tidak bisa memasukkan URL bebas.
+- Kontak WhatsApp aktif dengan `sort` terkecil menggantikan `ADMIN_WHATSAPP` untuk tombol "Hubungi Admin" dan "Beli via WhatsApp" (`Contact::adminWhatsappDigits()`). Jika tidak ada, `.env` tetap dipakai.
 
 ## 4. Aturan Penyimpanan Data [FINAL]
 

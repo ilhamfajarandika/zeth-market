@@ -5,7 +5,10 @@ namespace App\Filament\Resources\Games\Schemas;
 use App\Models\Game;
 use App\Services\Supplier\MeloCatalogService;
 use Closure;
+use Filament\Actions\Action;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Hidden;
+use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -18,6 +21,16 @@ use Throwable;
 
 class GameForm
 {
+    /**
+     * Pilihan jenis karakter di modal format ID.
+     *
+     * @var array<string, array{pattern: string, option: string, name: string, unit: string}>
+     */
+    private const array ID_CHARSETS = [
+        'digits' => ['pattern' => '\d', 'option' => 'Angka saja (0–9)', 'name' => 'Angka saja', 'unit' => 'digit'],
+        'alnum' => ['pattern' => '[A-Za-z0-9]', 'option' => 'Huruf dan angka', 'name' => 'Huruf dan angka', 'unit' => 'karakter'],
+    ];
+
     public static function configure(Schema $schema): Schema
     {
         return $schema
@@ -76,13 +89,8 @@ class GameForm
                     ->default('User ID'),
                 TextInput::make('zone_id_label')
                     ->required(fn (Get $get): bool => (bool) $get('requires_zone_id')),
-                TextInput::make('user_id_regex')
-                    ->helperText('Tanpa delimiter, contoh: ^\d{6,12}$')
-                    ->rule(self::validRegex()),
-                TextInput::make('zone_id_regex')
-                    ->helperText('Tanpa delimiter, contoh: ^\d{3,5}$')
-                    ->required(fn (Get $get): bool => (bool) $get('requires_zone_id'))
-                    ->rule(self::validRegex()),
+                ...self::idFormatFields('user_id', 'User ID', isNullable: true, maxLength: 50),
+                ...self::idFormatFields('zone_id', 'Zone ID', isNullable: false, maxLength: 20),
                 Toggle::make('is_active')
                     ->label('Aktif')
                     ->default(true),
@@ -147,6 +155,136 @@ class GameForm
         }
 
         return $options;
+    }
+
+    /**
+     * Admin tidak mengetik regex: kolom `{prefix}_regex` disimpan tersembunyi, diisi lewat modal "Atur format",
+     * dan kolom `{prefix}_format` menampilkan artinya dalam kalimat biasa. `$maxLength` mengikuti batas `max` di CheckoutRequest.
+     *
+     * @return array<int, Hidden|TextInput>
+     */
+    private static function idFormatFields(string $prefix, string $label, bool $isNullable, int $maxLength): array
+    {
+        $regexField = "{$prefix}_regex";
+        $actionSuffix = Str::studly($prefix).'Format';
+
+        $setFormat = Action::make("set{$actionSuffix}")
+            ->label("Atur format {$label}")
+            ->icon('heroicon-m-pencil-square')
+            ->modalHeading("Atur format {$label}")
+            ->modalDescription("Isian {$label} pembeli yang tidak sesuai format ini ditolak saat checkout.")
+            ->modalSubmitActionLabel('Simpan format')
+            ->fillForm(fn (Get $get): array => self::parseIdPattern($get($regexField)) ?? ['charset' => 'digits', 'min' => 1])
+            ->schema([
+                Radio::make('charset')
+                    ->label('Jenis karakter')
+                    ->options(array_map(fn (array $charset): string => $charset['option'], self::ID_CHARSETS))
+                    ->required(),
+                TextInput::make('min')
+                    ->label('Panjang minimal')
+                    ->integer()
+                    ->minValue(1)
+                    ->maxValue($maxLength)
+                    ->required(),
+                TextInput::make('max')
+                    ->label('Panjang maksimal')
+                    ->integer()
+                    ->maxValue($maxLength)
+                    ->gte('min')
+                    ->required(),
+            ])
+            ->action(function (array $data, Set $set) use ($prefix, $regexField): void {
+                $pattern = self::buildIdPattern($data['charset'], (int) $data['min'], (int) $data['max']);
+                $set($regexField, $pattern);
+                $set("{$prefix}_format", self::describeIdPattern($pattern));
+            });
+
+        $formatField = TextInput::make("{$prefix}_format")
+            ->label("Format {$label}")
+            ->dehydrated(false)
+            ->readOnly()
+            ->placeholder('Belum diatur, semua isian diterima')
+            ->afterStateHydrated(fn (TextInput $component, Get $get) => $component->state(self::describeIdPattern($get($regexField))))
+            ->helperText("Dipakai untuk menolak {$label} yang salah ketik saat checkout. Klik ikon pensil untuk mengatur.")
+            ->suffixAction($setFormat);
+
+        if ($isNullable) {
+            $formatField->suffixAction(
+                Action::make("clear{$actionSuffix}")
+                    ->label("Hapus format {$label}")
+                    ->icon('heroicon-m-x-mark')
+                    ->color('danger')
+                    ->visible(fn (Get $get): bool => filled($get($regexField)))
+                    ->action(function (Set $set) use ($prefix, $regexField): void {
+                        $set($regexField, null);
+                        $set("{$prefix}_format", null);
+                    }),
+            );
+        } else {
+            $formatField->required(fn (Get $get): bool => (bool) $get('requires_zone_id'));
+        }
+
+        return [
+            Hidden::make($regexField)->rule(self::validRegex()),
+            $formatField,
+        ];
+    }
+
+    /**
+     * Regex tanpa delimiter yang dicocokkan ValidatesGameIdPattern, contoh: ^\d{6,12}$ atau ^\d{4}$.
+     */
+    public static function buildIdPattern(string $charset, int $min, int $max): string
+    {
+        $length = $min === $max ? (string) $min : "{$min},{$max}";
+
+        return '^'.self::ID_CHARSETS[$charset]['pattern'].'{'.$length.'}$';
+    }
+
+    /**
+     * Hanya mengenali bentuk buatan buildIdPattern(); pola lain dianggap format khusus.
+     *
+     * @return array{charset: string, min: int, max: int}|null
+     */
+    public static function parseIdPattern(?string $pattern): ?array
+    {
+        if (blank($pattern) || ! preg_match('/^\^(\\\\d|\[A-Za-z0-9\])\{(\d+)(?:,(\d+))?\}\$$/', $pattern, $matches)) {
+            return null;
+        }
+
+        $charset = array_search($matches[1], array_map(fn (array $charset): string => $charset['pattern'], self::ID_CHARSETS), true);
+
+        return [
+            'charset' => $charset,
+            'min' => (int) $matches[2],
+            'max' => (int) ($matches[3] ?? $matches[2]),
+        ];
+    }
+
+    /**
+     * Arti pola dalam kalimat biasa, contoh: "Angka saja, maksimal 6 digit".
+     */
+    public static function describeIdPattern(?string $pattern): ?string
+    {
+        if (blank($pattern)) {
+            return null;
+        }
+
+        $format = self::parseIdPattern($pattern);
+
+        if ($format === null) {
+            return "Format khusus: {$pattern}";
+        }
+
+        ['name' => $name, 'unit' => $unit] = self::ID_CHARSETS[$format['charset']];
+        ['min' => $min, 'max' => $max] = $format;
+
+        $length = match (true) {
+            $min === $max => "tepat {$min}",
+            $min === 1 => "maksimal {$max}",
+            default => "{$min}–{$max}",
+        };
+
+        return "{$name}, {$length} {$unit}";
     }
 
     /**
