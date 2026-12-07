@@ -230,6 +230,7 @@ function closeOnBackdrop(event) {
                         <p class="font-mono text-2xl font-bold text-price">{{ account.price }}</p>
                         <p v-if="account.strikePrice" class="font-mono text-sm text-muted line-through">{{ account.strikePrice }}</p>
                         <BaseBadge v-if="account.discountPercent" variant="brand">-{{ account.discountPercent }}%</BaseBadge>
+                        <BaseBadge v-if="account.isFlashSale" variant="brand">Flash Sale</BaseBadge>
                     </div>
                     <p v-if="account.postedAt" class="mt-1 text-xs text-muted">Diposting {{ account.postedAt }}</p>
                 </div>

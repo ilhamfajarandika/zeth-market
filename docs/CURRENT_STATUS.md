@@ -99,6 +99,7 @@ Lokasi & detail:
 | M24 | Batas input (`border-border`, putih 10%) hanya 1.23–1.27:1 terhadap latar. WCAG 1.4.11 minta 3:1 untuk batas kontrol | Kolom isian sulit terlihat bagi pengguna low vision | Terbuka (keputusan desain: naikkan kontras batas) |
 | M25 | Warna admin (`AdminPanelProvider`, gray-50 `#f4f6fb`) tidak mengikuti `--color-text` `#ffffff` di storefront. Tes admin tidak memeriksa teks | Teks admin dan storefront sedikit berbeda | Terbuka |
 | M26 | `Invoice.vue`: komentar bilang polling tiap 5 detik, tetapi `usePoll(1000, …)` memanggil server tiap 1 detik per tab invoice yang terbuka | Beban request berlebih saat banyak pembeli menunggu pembayaran | Terbuka (ditemukan 2026-11-30, belum diubah) |
+| M27 | `TASK_DIVISION.md` §3.3 bilang prop `links` dihapus 2026-11-28, tetapi `HandleInertiaRequests` masih membagikan `links` dan `links.whatsapp` dipakai `LandingLayout`, `AppLayout`, `Home.vue` | Dokumen kontrak FE ↔ BE tidak sesuai kode | Terbuka (ditemukan 2026-12-06, belum diubah) |
 
 Detail:
 - **M1:** `StorefrontController::invoice`. Kredensial akun tidak ada lagi di sistem (2026-11-22). Yang masih terbuka: nomor SN dan data pesanan.

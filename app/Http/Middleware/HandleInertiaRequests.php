@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Contact;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -47,30 +48,35 @@ class HandleInertiaRequests extends Middleware
                     'email' => $user->email,
                 ] : null,
             ],
-            'links' => [
+            'links' => fn (): array => [
                 'home' => route('home'),
                 'invoiceBase' => url('invoice'),
                 'orders' => route('orders.index'),
                 'login' => route('login'),
                 'register' => route('register'),
                 'logout' => route('logout'),
-                'whatsapp' => $this->adminWhatsappUrl(),
+                'whatsapp' => ($digits = Contact::adminWhatsappDigits()) ? 'https://wa.me/'.$digits : null,
             ],
+            'contacts' => fn (): array => $this->contacts(),
         ];
     }
 
-    private function adminWhatsappUrl(): ?string
+    /**
+     * Kontak aktif untuk footer storefront. Kontak dengan isian tidak valid (data lama) dilewati.
+     *
+     * @return list<array{type: string, typeLabel: string, label: string, url: string}>
+     */
+    private function contacts(): array
     {
-        $digits = preg_replace('/\D+/', '', (string) config('services.whatsapp.admin_number', '')) ?? '';
-
-        if ($digits === '') {
-            return null;
-        }
-
-        if (str_starts_with($digits, '0')) {
-            $digits = '62'.substr($digits, 1);
-        }
-
-        return 'https://wa.me/'.$digits;
+        return Contact::query()->active()->get()
+            ->map(fn (Contact $contact): array => [
+                'type' => $contact->type->value,
+                'typeLabel' => $contact->type->getLabel(),
+                'label' => $contact->label ?: $contact->value,
+                'url' => $contact->url(),
+            ])
+            ->filter(fn (array $contact): bool => $contact['url'] !== null)
+            ->values()
+            ->all();
     }
 }

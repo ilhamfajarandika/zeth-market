@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Products\Schemas;
 
 use App\Models\MeloProduct;
 use App\Models\Product;
+use Closure;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -73,13 +74,24 @@ class ProductForm
                         ? 'Peringatan: harga jual di bawah harga modal.'
                         : null),
                 TextInput::make('strike_price')
-                    ->label('Harga coret')
+                    ->label('Harga coret (sebelum diskon)')
+                    ->helperText('Opsional. Harga sebelum diskon, ditampilkan dicoret di halaman toko. Harus lebih besar dari harga jual.')
                     ->integer()
                     ->minValue(0)
-                    ->prefix('Rp'),
+                    ->prefix('Rp')
+                    ->rules([
+                        fn (Get $get): Closure => function (string $attribute, mixed $value, Closure $fail) use ($get): void {
+                            if (filled($value) && (int) $value <= (int) $get('price')) {
+                                $fail('Harga coret harus lebih besar dari harga jual.');
+                            }
+                        },
+                    ]),
                 Toggle::make('is_active')
                     ->label('Aktif')
                     ->default(true),
+                Toggle::make('is_flash_sale')
+                    ->label('Flash sale')
+                    ->helperText('Nyalakan agar produk tampil di bagian Flash Sale halaman utama. Harga yang dibayar tetap harga jual.'),
             ]);
     }
 

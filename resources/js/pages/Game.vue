@@ -3,6 +3,7 @@ import { Head, Link, router, useForm, useHttp, usePage } from '@inertiajs/vue3';
 import { computed, nextTick, shallowRef, useTemplateRef, watch } from 'vue';
 import GameCover from '../components/GameCover.vue';
 import BaseAlert from '../components/ui/BaseAlert.vue';
+import BaseBadge from '../components/ui/BaseBadge.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
 import BaseCard from '../components/ui/BaseCard.vue';
 import BaseCheckbox from '../components/ui/BaseCheckbox.vue';
@@ -270,6 +271,7 @@ function channelCardClass(channel) {
                                 :class="productCardClass(product)" @click="selectProduct(product)">
                                 <span class="pr-6 font-display text-sm font-semibold leading-snug text-text">{{
                                     product.name }}</span>
+                                <BaseBadge v-if="product.isFlashSale" variant="brand" class="mt-1.5">Flash Sale</BaseBadge>
                                 <span v-if="product.strikePrice"
                                     class="mt-1.5 font-mono text-xs text-muted line-through">{{ product.strikePrice
                                     }}</span>

@@ -6,10 +6,12 @@ use App\Enums\AccountStatus;
 use App\Filament\Resources\Categories\Pages\ManageCategories;
 use App\Filament\Resources\GameAccounts\Pages\CreateGameAccount;
 use App\Filament\Resources\GameAccounts\Pages\EditGameAccount;
+use App\Filament\Resources\GameAccounts\Pages\ListGameAccounts;
 use App\Filament\Resources\Games\Pages\CreateGame;
 use App\Filament\Resources\Games\Pages\EditGame;
 use App\Filament\Resources\Games\Pages\ListGames;
 use App\Filament\Resources\Games\RelationManagers\MeloProductsRelationManager;
+use App\Filament\Resources\Games\Schemas\GameForm;
 use App\Filament\Resources\Products\Pages\CreateProduct;
 use App\Filament\Resources\Products\Pages\EditProduct;
 use App\Filament\Resources\Products\Pages\ListProducts;
@@ -31,6 +33,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Number;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -162,7 +165,49 @@ class AdminCatalogResourceTest extends TestCase
         Livewire::test(CreateGame::class)
             ->fillForm($this->gameData(['requires_zone_id' => true, 'zone_id_label' => '', 'zone_id_regex' => '']))
             ->call('create')
-            ->assertHasFormErrors(['zone_id_label' => 'required', 'zone_id_regex' => 'required']);
+            ->assertHasFormErrors(['zone_id_label' => 'required', 'zone_id_format' => 'required']);
+    }
+
+    public function test_zone_id_format_modal_builds_the_regex_and_shows_readable_text(): void
+    {
+        Livewire::test(CreateGame::class)
+            ->fillForm($this->gameData(['requires_zone_id' => true, 'zone_id_label' => 'Zone ID']))
+            ->callAction(TestAction::make('setZoneIdFormat')->schemaComponent('zone_id_format'), ['charset' => 'digits', 'min' => 3, 'max' => 5])
+            ->assertHasNoFormComponentActionErrors()
+            ->assertFormSet(['zone_id_regex' => '^\d{3,5}$', 'zone_id_format' => 'Angka saja, 3–5 digit'])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame('^\d{3,5}$', Game::query()->where('slug', 'free-fire')->value('zone_id_regex'));
+    }
+
+    public function test_id_format_modal_rejects_max_below_min(): void
+    {
+        Livewire::test(CreateGame::class)
+            ->callAction(TestAction::make('setUserIdFormat')->schemaComponent('user_id_format'), ['charset' => 'alnum', 'min' => 8, 'max' => 4])
+            ->assertHasActionErrors(['max']);
+    }
+
+    public function test_edit_form_describes_saved_id_formats_and_can_clear_user_id_format(): void
+    {
+        $game = Game::factory()->withZone()->create(['user_id_regex' => '^\d{6,12}$', 'zone_id_regex' => '^[a-z]+$']);
+
+        Livewire::test(EditGame::class, ['record' => $game->getRouteKey()])
+            ->assertFormSet(['user_id_format' => 'Angka saja, 6–12 digit', 'zone_id_format' => 'Format khusus: ^[a-z]+$'])
+            ->callAction(TestAction::make('clearUserIdFormat')->schemaComponent('user_id_format'))
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertNull($game->refresh()->user_id_regex);
+        $this->assertSame('^[a-z]+$', $game->zone_id_regex);
+    }
+
+    public function test_id_pattern_text_matches_the_built_regex(): void
+    {
+        $this->assertSame('^\d{6}$', GameForm::buildIdPattern('digits', 6, 6));
+        $this->assertSame('Angka saja, tepat 6 digit', GameForm::describeIdPattern('^\d{6}$'));
+        $this->assertSame('Huruf dan angka, maksimal 6 karakter', GameForm::describeIdPattern(GameForm::buildIdPattern('alnum', 1, 6)));
+        $this->assertNull(GameForm::describeIdPattern(null));
     }
 
     public function test_selecting_melo_brand_fills_game_defaults_without_overwriting_manual_input(): void
@@ -195,7 +240,8 @@ class AdminCatalogResourceTest extends TestCase
                 'requires_zone_id' => true,
                 'zone_id_label' => 'Zone ID',
             ])
-            ->fillForm(['slug' => 'ml-custom', 'zone_id_regex' => '^\d{3,5}$'])
+            ->fillForm(['slug' => 'ml-custom'])
+            ->callAction(TestAction::make('setZoneIdFormat')->schemaComponent('zone_id_format'), ['charset' => 'digits', 'min' => 3, 'max' => 5])
             ->call('create')
             ->assertHasNoFormErrors();
 
@@ -650,5 +696,88 @@ class AdminCatalogResourceTest extends TestCase
 
         Storage::disk('public')->assertExists($path);
         $this->assertSame('WEBP', substr(Storage::disk('public')->get($path), 8, 4));
+    }
+
+    public function test_admin_can_switch_flash_sale_on_for_product_and_account(): void
+    {
+        $game = Game::factory()->create();
+        MeloProduct::factory()->for($game)->create(['sku_code' => 'ML86']);
+
+        Livewire::test(CreateProduct::class)
+            ->fillForm($this->productData($game, ['is_flash_sale' => true]))
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        Livewire::test(CreateGameAccount::class)
+            ->fillForm(['game_id' => $game->id, 'name' => 'Akun Flash', 'price' => '350.000', 'is_flash_sale' => true, 'status' => AccountStatus::Available->value])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $this->assertDatabaseHas('products', ['supplier_sku' => 'ML86', 'is_flash_sale' => true]);
+        $this->assertDatabaseHas('game_accounts', ['name' => 'Akun Flash', 'is_flash_sale' => true]);
+    }
+
+    public function test_bulk_actions_switch_flash_sale_on_and_off_for_products_and_accounts(): void
+    {
+        $products = Product::factory()->count(2)->create();
+        $accounts = GameAccount::factory()->count(2)->create();
+
+        Livewire::test(ListProducts::class)
+            ->selectTableRecords($products->modelKeys())
+            ->callAction(TestAction::make('flashSaleOn')->table()->bulk())
+            ->assertNotified();
+        Livewire::test(ListGameAccounts::class)
+            ->selectTableRecords($accounts->modelKeys())
+            ->callAction(TestAction::make('flashSaleOn')->table()->bulk())
+            ->assertNotified();
+
+        $this->assertSame(2, Product::where('is_flash_sale', true)->count());
+        $this->assertSame(2, GameAccount::where('is_flash_sale', true)->count());
+
+        Livewire::test(ListProducts::class)
+            ->selectTableRecords([$products->first()->getKey()])
+            ->callAction(TestAction::make('flashSaleOff')->table()->bulk());
+        Livewire::test(ListGameAccounts::class)
+            ->selectTableRecords($accounts->modelKeys())
+            ->callAction(TestAction::make('flashSaleOff')->table()->bulk());
+
+        $this->assertSame([$products->last()->getKey()], Product::where('is_flash_sale', true)->pluck('id')->all());
+        $this->assertSame(0, GameAccount::where('is_flash_sale', true)->count());
+    }
+
+    public function test_product_strike_price_must_be_higher_than_price(): void
+    {
+        $game = Game::factory()->create();
+        MeloProduct::factory()->for($game)->create(['sku_code' => 'ML86']);
+
+        Livewire::test(CreateProduct::class)
+            ->fillForm($this->productData($game, ['strike_price' => 20000]))
+            ->call('create')
+            ->assertHasFormErrors(['strike_price']);
+
+        Livewire::test(CreateProduct::class)
+            ->fillForm($this->productData($game, ['strike_price' => 25000]))
+            ->call('create')
+            ->assertHasNoFormErrors();
+    }
+
+    public function test_inline_price_edit_must_stay_below_strike_price_with_readable_messages(): void
+    {
+        $product = Product::factory()->create(['price' => 10000, 'strike_price' => 12000]);
+
+        Livewire::test(ListProducts::class)
+            ->call('updateTableColumnState', 'price', (string) $product->getKey(), '12000')
+            ->assertReturned(['error' => 'Harga jual harus lebih kecil dari harga coret ('.Number::currency(12000, 'IDR', 'id', 0).'). Ubah atau kosongkan harga coret lewat tombol Edit.'])
+            ->call('updateTableColumnState', 'price', (string) $product->getKey(), '-5')
+            ->assertReturned(['error' => 'Harga jual tidak boleh negatif.'])
+            ->call('updateTableColumnState', 'price', (string) $product->getKey(), '10.5')
+            ->assertReturned(['error' => 'Harga jual harus berupa angka bulat tanpa titik atau koma.']);
+
+        $this->assertSame(10000, $product->refresh()->price);
+
+        Livewire::test(ListProducts::class)
+            ->call('updateTableColumnState', 'price', (string) $product->getKey(), '11500');
+
+        $this->assertSame(11500, $product->refresh()->price);
     }
 }

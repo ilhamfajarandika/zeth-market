@@ -42,6 +42,8 @@ class CategoryResource extends Resource
         return $schema
             ->components([
                 TextInput::make('name')
+                    ->label('Nama')
+                    ->helperText('Mengelompokkan game, mis. Mobile, PC, Voucher. Tampil sebagai tombol filter di halaman utama (filter muncul bila ada lebih dari 1 kategori aktif).')
                     ->required()
                     ->live(onBlur: true)
                     ->afterStateUpdated(function (?string $state, Set $set, string $operation): void {
@@ -50,16 +52,20 @@ class CategoryResource extends Resource
                         }
                     }),
                 TextInput::make('slug')
+                    ->helperText('Kode unik kategori, terisi otomatis dari nama. Hanya huruf, angka, - dan _.')
                     ->required()
                     ->alphaDash()
                     ->unique(ignoreRecord: true),
                 TextInput::make('sort')
+                    ->label('Urutan')
+                    ->helperText('Angka kecil tampil lebih dulu di filter halaman utama.')
                     ->required()
                     ->integer()
                     ->minValue(0)
                     ->default(0),
                 Toggle::make('is_active')
                     ->label('Aktif')
+                    ->helperText('Jika dimatikan, kategori dan game di dalamnya tidak tampil di halaman utama.')
                     ->default(true),
             ]);
     }

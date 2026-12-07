@@ -55,12 +55,14 @@ Semua produk di `products` adalah top up. Akun game **bukan** produk (keputusan 
 | P9  | Notifikasi hasil order (email / WA)        | [TBD]         |
 | P10 | Checkbox "ID sudah benar"                  | [REKOMENDASI] |
 | P11 | Cek nickname pelanggan di halaman game (4) | [FINAL] disetujui PO 2026-11-27, belum dibuat |
+| P12 | Flash sale top up & akun game (5)        | [FINAL] disetujui PO 2026-12-04 |
 
 Catatan:
 1. Akun game hanya ditampilkan (status `available`) dan tidak bisa dibeli di storefront.
 2. Zone/Server ID hanya jika game membutuhkan. Validasi **format** wajib; cek nickname hanya tambahan opsional (P11).
 3. Menampilkan status order, instruksi bayar, dan hasil (SN top up / detail akun).
 4. P11 disetujui PO 2026-11-27: hasil 200 di-cache 1 hari, hasil 404 tidak di-cache, tanpa batas biaya. Pemetaan game ke `game_code` Melo, batas per IP, dan posisi tombol belum diputuskan (CURRENT_STATUS §5 no. 15–17).
+5. P12: saklar on/off per item (`is_flash_sale`, produk dan akun). Item yang dinyalakan tampil di deretan Flash Sale beranda dengan badge "Flash Sale". **Tidak ada harga terpisah**: harga tetap `price` dengan `strike_price` sebagai harga coret. Tanpa jadwal dan tanpa kuota.
 - P9: kanal notifikasi dan apakah masuk scope belum diputuskan.
 
 ## 6. Fitur Admin
@@ -183,3 +185,5 @@ Catatan:
 | 2026-11-12 | Timeline diubah menjadi 1 bulan; nilai kontrak tidak dicantumkan di dokumen | PO |
 | 2026-11-17 | Akun game hanya display, dijual manual di luar sistem; admin mengubah status akun (terjual dll.) di admin panel. Checkout, order, dan callback hanya untuk top up (K1) | PO |
 | 2026-11-22 | Semua produk adalah top up (kolom `products.type` dan `orders.product_type` dihapus). Akun game dipisah ke tabel `game_accounts` yang berdiri sendiri, tanpa kredensial di sistem. Stok/reservasi akun (`AccountStockService`, `accounts:release-expired`) dihapus | PO |
+| 2026-12-04 | Flash sale (P12): saklar on/off per item untuk top up dan akun game, memakai harga jual dan harga coret yang sudah ada (tanpa harga flash terpisah), tanpa jadwal, tanpa kuota | PO |
+| 2026-12-06 | Kontak toko dikelola admin (tabel `contacts`, menu Pengaturan > Kontak) dan tampil di footer semua halaman storefront. WhatsApp aktif pertama menggantikan `ADMIN_WHATSAPP` untuk tombol WhatsApp; `.env` jadi cadangan | PO |
