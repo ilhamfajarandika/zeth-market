@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\CustomerAuthController;
 use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\MemberController;
 use App\Http\Controllers\NicknameCheckController;
 use App\Http\Controllers\OrderHistoryController;
 use App\Http\Controllers\StorefrontController;
@@ -21,6 +22,7 @@ Route::controller(StorefrontController::class)->group(function () {
 Route::get('/cari', [StorefrontController::class, 'search'])
     ->middleware('throttle:60,1')
     ->name('search');
+Route::get('/member', MemberController::class)->name('member.index');
 
 // Throttle: setiap checkout membuat transaksi Duitku.
 Route::post('/game/{game}/checkout', [CheckoutController::class, 'store'])

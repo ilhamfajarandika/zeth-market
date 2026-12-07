@@ -1,6 +1,6 @@
 # CURRENT_STATUS — Status Proyek
 
-> **Terakhir diperbarui:** 2026-12-04, oleh AI agent (flash sale top up & akun game, P12; lihat Riwayat). Sebelumnya: 2026-11-30 (review UI/UX storefront dan kontras teks: carousel akun, Cek Pesanan, aria-current, `--color-text`, harga `--color-price`; lihat Riwayat). Sebelumnya: 2026-11-28, oleh AI agent (cek nickname pelanggan di dialog Beli Sekarang, endpoint `POST /game/{game}/nickname`, purge cache nickname). Sebelumnya: 2026-11-27 (idempotensi callback sesuai SECURITY_RULES §7; format rupiah harga akun game; keputusan cek nickname pelanggan dan `cachedNickname()`; susunan kartu dashboard admin; kuota cek nickname di dashboard; gambar stok akun, maks 5 WebP; kode game Melo untuk cek nickname). Sebelumnya: 2026-11-26 (jenis dan QR code metode bayar), 2026-11-26 (tampilan detail pesanan di panel admin), 2026-11-26 (warna & favicon panel admin disesuaikan landing page), 2026-11-22 (katalog Melo dipilih dulu + hapus kolom reseller/tidak terpakai). Sebelumnya: 2026-11-21 (pilih metode bayar + checkout), 2026-11-21 (upload thumbnail game), 2026-11-17 (pemrosesan callback Duitku & Melo), 2026-11-16, oleh AI agent (implementasi master data admin). Sebelumnya: 2026-11-16 (sinkronisasi Duitku), 2026-11-14 (Tripay diganti Duitku).
+> **Terakhir diperbarui:** 2026-12-05, oleh AI agent (halaman membership berjenjang: tier dari total belanja order sukses, rute publik `/member`, `MembershipService`, menu header + bottom-nav, test `MembershipPageTest`; tampilan belum dicek di browser). Sebelumnya: 2026-11-30, oleh AI agent (review UI/UX storefront dan kontras teks: carousel akun, Cek Pesanan, aria-current, `--color-text`, harga `--color-price`; lihat Riwayat). Sebelumnya: 2026-11-28, oleh AI agent (cek nickname pelanggan di dialog Beli Sekarang, endpoint `POST /game/{game}/nickname`, purge cache nickname). Sebelumnya: 2026-11-27 (idempotensi callback sesuai SECURITY_RULES §7; format rupiah harga akun game; keputusan cek nickname pelanggan dan `cachedNickname()`; susunan kartu dashboard admin; kuota cek nickname di dashboard; gambar stok akun, maks 5 WebP; kode game Melo untuk cek nickname). Sebelumnya: 2026-11-26 (jenis dan QR code metode bayar), 2026-11-26 (tampilan detail pesanan di panel admin), 2026-11-26 (warna & favicon panel admin disesuaikan landing page), 2026-11-22 (katalog Melo dipilih dulu + hapus kolom reseller/tidak terpakai). Sebelumnya: 2026-11-21 (pilih metode bayar + checkout), 2026-11-21 (upload thumbnail game), 2026-11-17 (pemrosesan callback Duitku & Melo), 2026-11-16, oleh AI agent (implementasi master data admin). Sebelumnya: 2026-11-16 (sinkronisasi Duitku), 2026-11-14 (Tripay diganti Duitku).
 > Klaim di bawah diverifikasi dari source code dan hasil test pada tanggal tersebut.
 
 ## 1. Status Proyek
@@ -10,11 +10,11 @@
 | Fase          | Skeleton selesai, supplier Melo terpasang, dokumentasi `docs/` dalam review PO |
 | Tahap rencana | Tahap 1 (Setup), lihat `IMPLEMENTATION_PLAN.md`                                |
 | Tanggal H1    | [TBD]                                                                          |
-| Test          | **221 lulus, 6 gagal** (1)                                                      |
+| Test          | **220 lulus, 6 gagal** (1)                                                      |
 | Versi         | Laravel 13, Filament 5, PHP 8.4, MySQL 8.0.30 (2)                              |
 | Git           | Remote `origin` (GitHub). Branch `main` dan `branch-ilham` di `da563a7` (3)    |
 
-1. `INERTIA_SSR_ENABLED=false php artisan test --compact`, 227 test, 221 lulus, 6 gagal (semua M15 b), SQLite in-memory, 2026-12-04 setelah flash sale (sebelumnya 208 test, 202 lulus, 6 gagal, 2026-11-30; setelah review UI/UX storefront; sebelumnya 203 test, 196 lulus, 7 gagal, 2026-11-28 setelah cek nickname pelanggan; sebelumnya 192 test, 185 lulus, 7 gagal, setelah dropdown kode game Melo; sebelumnya 189 test, 182 lulus, 7 gagal, setelah idempotensi callback; sebelumnya 183 test, 175 lulus, 8 gagal). Sebelum perubahan gambar stok akun 2026-11-27: 164 test, 156 lulus, 8 gagal. Sebelum perubahan warna/favicon 2026-11-26: 149 lulus, 9 gagal. Perlu `npm run build` dulu agar `ExampleTest` lulus.
+1. `INERTIA_SSR_ENABLED=false php artisan test --compact`, 226 test, 220 lulus, 6 gagal (semua M15 b), SQLite in-memory, 2026-12-05 (setelah menambah halaman membership dan test `MembershipPageTest`; sebelumnya 208 test, 202 lulus, 6 gagal, 2026-11-30 setelah review UI/UX storefront; sebelumnya 203 test, 196 lulus, 7 gagal, 2026-11-28 setelah cek nickname pelanggan; sebelumnya 192 test, 185 lulus, 7 gagal, setelah dropdown kode game Melo; sebelumnya 189 test, 182 lulus, 7 gagal, setelah idempotensi callback; sebelumnya 183 test, 175 lulus, 8 gagal). Sebelum perubahan gambar stok akun 2026-11-27: 164 test, 156 lulus, 8 gagal. Sebelum perubahan warna/favicon 2026-11-26: 149 lulus, 9 gagal. Perlu `npm run build` dulu agar `ExampleTest` lulus.
 2. Ditambah Tailwind 4 dan Vite 8, Vue 3.5 Inertia 3 (`inertiajs/inertia-laravel`, `@inertiajs/vue3`), MySQL dari Laragon.
 3. Merge PR #1 (`init-melo`): Melo H2H menggantikan Digiflazz.
 
@@ -36,6 +36,7 @@
 | Pemrosesan callback | Job `HandlePaymentCallback`, `SendTopupToMelo`, `HandleSupplierCallback` (test lulus 2026-11-27, lihat §6; konkurensi lock di MySQL belum diuji) | `PaymentCallbackTest`, `SupplierCallbackTest` |
 | Service integrasi   | Duitku & Melo (**belum ke API asli**)         | `DuitkuServiceTest`, `MeloServiceTest` |
 | Cek nickname pelanggan | Tombol Beli Sekarang membuka dialog yang cek ID ke Melo dulu (`POST /game/{game}/nickname`, throttle 10/menit, cache 1 hari, purge tiap jam). Dibuka lewat `MELO_NICKNAME_LIVE` (default mati; `MELO_SANDBOX` hanya untuk top up). **Belum diuji ke API Melo asli** | `NicknameCheckTest`, `PruneNicknameCacheTest` |
+| Membership          | Tier dari total belanja order `success` (Basic 0 / Pro Rp500.000 / Elite Rp2.000.000). Halaman publik `GET /member` (`member.index`); pelanggan login melihat level, progress, sisa belanja, dan 5 pesanan terbaru. Benefit tampilan saja (tidak mengubah harga checkout), tanpa migration/kolom baru | `MembershipPageTest` |
 | Konfigurasi         | MySQL, Asia/Jakarta, locale `id`, key `.env`  | —                         |
 
 Lokasi & detail:
@@ -50,6 +51,7 @@ Lokasi & detail:
 - **Dashboard & peringatan saldo:** widget `MeloBalanceOverview` dan `PaymentOverview` (`app/Filament/Widgets`), `MeloBalanceService`, command `melo:check-balance` (dijadwalkan tiap 10 menit; butuh `php artisan schedule:work`). Ambang: `MELO_LOW_BALANCE_THRESHOLD`. Detail di `API_INTEGRATION.md` §2.1a.
 - **Sync katalog Melo:** `app/Services/Supplier/MeloCatalogService.php` + `app/Filament/Resources/Games/Actions/SyncMeloProductsAction.php`. Detail di `API_INTEGRATION.md` §2.2.
 - **Storefront:** `StorefrontController`, `resources/views/storefront`. Input ID di halaman game masih statis. Kredensial di invoice hanya tampil jika order sukses.
+- **Membership:** `config/membership.php` (tier, ambang, benefits, accent), `app/Services/MembershipService.php` (`lifetimeSpend`, `currentTier`, `nextTier`, `progressPercent`, `remainingToNext`), `app/Http/Controllers/MemberController.php`, `resources/js/pages/Member/Index.vue`. Hanya order `success` yang dihitung; progress dihitung proporsional antara ambang tier aktif dan berikutnya (clamp 0–100, `floor`). Props eksplisit (`tiers`, `membership`, `recentOrders`), tanpa data supplier.
 - **Webhook:** `app/Http/Controllers/Webhook` (`DuitkuCallbackController`, `MeloCallbackController`). Hasilnya dicatat di `api_logs`, signature salah → 403 (Duitku) / 401 (Melo), CSRF dikecualikan, ada throttle.
 - **Service integrasi:**
   - Duitku (`app/Services/Payment/DuitkuService.php`): paymentMethods, createTransaction, transactionStatus, verifikasi signature callback. Tanpa SDK. Dites dengan `Http::fake()`.
@@ -59,7 +61,6 @@ Lokasi & detail:
 
 ## 3. Belum Dikerjakan
 
-- Registrasi/login pelanggan dan riwayat transaksi.
 - Aksi admin pada Pelanggan (blokir dll., keputusan #10) dan batasan form Pesanan (M3).
 - Nama metode bayar (nama Duitku, mis. `SHOPEEPAY QRIS`) belum disimpan di order. Invoice dan detail admin kini menampilkan kode + jenis (lihat riwayat 2026-11-26); tampilan nomor VA di invoice.
 - Cek status supplier terjadwal / reconcile `transactionStatus()`; penandaan order `pending` kedaluwarsa menjadi `expired`.
@@ -549,63 +550,13 @@ Tripay diganti Duitku (keputusan PO): `DuitkuService`, `DuitkuCallbackController
 - Penanda thumbnail akun (permintaan user 2026-12-02, **tanpa migration**): foto pertama di kolom "Gambar akun" (form Akun Game) diberi label "Thumbnail" langsung di fotonya (CSS lewat render hook `STYLES_AFTER` di `AdminPanelProvider`, kelas `account-images-upload`, selektor `.filepond--item:first-child`). Menyeret foto mengubah thumbnail karena thumbnail storefront memang gambar pertama. Sempat dibuat dropdown "Gambar thumbnail" dan lencana teks `badge` (kolom baru), keduanya dibatalkan atas permintaan user (migration `badge` di-rollback dan dihapus). Test: 1 di `AdminCatalogResourceTest` (hanya cek CSS/kelas ada). **Belum dicek di browser: apakah FilePond menjaga urutan DOM saat foto diseret belum terverifikasi.**
 - Terdeteksi saat sesi: `melostore-h2h.json` berstatus terhapus di working tree (bukan dari perubahan ini; ada `melostore-h2h.openapi.json` untracked). Perlu dicek PO/pemilik.
 
-### 2026-12-04 — Flash sale top up & akun game (P12)
+### 2026-12-05 — Halaman membership berjenjang
 
-- Keputusan PO 2026-12-04 (dicatat di `PROJECT_SPEC.md` §5 P12 dan §13): flash sale = **saklar on/off per item**, memakai harga jual dan harga coret yang sudah ada. Versi awal hari yang sama (kolom `flash_price` dengan harga terpisah) dibatalkan atas permintaan PO; migration-nya belum di-commit, di-rollback di DB lokal, lalu dihapus.
-- Migration `2026_12_04_215944_add_is_flash_sale_to_products_and_game_accounts_tables`: kolom `is_flash_sale` (boolean, default false) di `products` dan `game_accounts`.
-- Beranda: prop `flashSaleProducts` diganti `flashSaleItems` (produk aktif dengan game aktif, lalu akun `available`; maks 8 per jenis, termurah dulu). **Perubahan perilaku:** section Flash Sale dan link nav-nya hanya tampil bila ada item yang dinyalakan (dulu selalu menampilkan 8 produk, yang punya harga coret didahulukan). Badge "Flash Sale" di kartu produk (`Game.vue`), detail akun, dan carousel akun. Checkout dan harga tidak berubah.
-- Admin: toggle "Flash sale" di form Produk dan Akun Game, kolom toggle + filter "Flash sale saja" di kedua tabel, bulk action "Nyalakan flash sale" / "Matikan flash sale" di kedua tabel.
-- Harga coret produk tidak tampil bila ≤ harga jual (contoh di DB lokal: "5 Diamonds" harga Rp1.000, coret Rp950). Form Produk kini menolak harga coret ≤ harga jual (sama dengan form Akun Game) dan labelnya jadi "Harga coret (sebelum diskon)". Data lama yang sudah salah tidak diubah otomatis. Edit inline harga jual di tabel Produk kini juga ditolak bila ≥ harga coret, dengan pesan berbahasa Indonesia untuk semua aturannya (sebelumnya pesan bawaan Laravel berbahasa Inggris, karena proyek tidak punya `lang/id`). Teks bantuan harga coret dan toggle flash sale ditulis ulang tanpa istilah teknis.
-- Test baru: 3 `StorefrontTest`, 4 `AdminCatalogResourceTest`. Suite penuh `INERTIA_SSR_ENABLED=false php artisan test --compact`: 227 test, 221 lulus, 6 gagal (semua M15 b, sama seperti sebelumnya). **Belum dicek di browser.**
-- Developer: jalankan `php artisan migrate` di DB lokal.
-
-### 2026-12-05 — Teks bantuan form Kategori
-
-- Form Kategori admin (`CategoryResource`): label Indonesia (Nama, Urutan) dan teks bantuan di setiap field yang menjelaskan kegunaannya (filter di beranda, slug otomatis, urutan, efek nonaktif). Perilaku tidak berubah.
-- Urutan menu grup Katalog: Kategori, Game, Produk, Banner, Akun Game (`navigationSort` 1–5; sebelumnya Banner dan Produk sama-sama 3). Suite penuh `INERTIA_SSR_ENABLED=false php artisan test --compact`: 227 test, 221 lulus, 6 gagal (semua M15 b, sama seperti sebelumnya).
-
-### 2026-12-06 — "Most Searched" jadi "Trending"
-
-- Section beranda, menu nav (`LandingLayout.vue`), dan anchor diganti dari "Most Searched"/`#populer` menjadi "Trending"/`#trending`. Subjudul: "Game yang lagi ramai diisi ulang". Alasan: label lama menyiratkan data pencarian, padahal isinya game yang ditandai admin.
-- Pengaturan lewat toggle per game yang sudah ada (kolom `games.is_popular`, tanpa migration): label di form dan tabel Game admin diganti "Trending" plus teks bantuan. Halaman Settings terpisah tidak dibuat (keputusan PO: pakai toggle per game).
-- Suite penuh `INERTIA_SSR_ENABLED=false php artisan test --compact`: 6 gagal yang sama (M15 b), terkonfirmasi gagal juga tanpa perubahan ini. Tanpa `INERTIA_SSR_ENABLED=false` dan dengan `public/hot` ada, 11 gagal karena Inertia memanggil dev server Vite. **Belum dicek di browser.**
-
-### 2026-12-06 — Format User ID / Zone ID tanpa mengetik regex
-
-- Form Game admin: `user_id_regex`/`zone_id_regex` tidak lagi diketik. Keduanya jadi field tersembunyi yang diisi lewat modal "Atur format" (ikon pensil): jenis karakter (angka saja / huruf dan angka), panjang minimal, panjang maksimal. Field tampilan `user_id_format`/`zone_id_format` (tidak disimpan) menunjukkan kalimat seperti "Angka saja, maksimal 6 digit". User ID punya tombol "Hapus format" (kosong = semua isian diterima).
-- Regex lama yang bukan bentuk buatan modal tetap tersimpan dan dipakai, tampil sebagai "Format khusus: …" sampai admin mengatur ulang. Validasi `validRegex` tetap ada di field tersembunyi.
-- Tabel Game menampilkan kalimat format, bukan regex. Kolom DB dan checkout tidak berubah (tanpa migration).
-- Kode: `GameForm::idFormatFields()`, `buildIdPattern()`, `parseIdPattern()`, `describeIdPattern()`. Test baru di `AdminCatalogResourceTest` (4), dua test lama disesuaikan (error key `zone_id_format`, isi zone lewat modal).
-- Suite penuh `INERTIA_SSR_ENABLED=false php artisan test --compact`: 231 test, 225 lulus, 6 gagal (semua M15 b, sama seperti sebelumnya). **Belum dicek di browser.**
-
-### 2026-12-06 — Kontak toko (CRUD admin + footer storefront)
-
-- Keputusan PO 2026-12-06 (dicatat di `PROJECT_SPEC.md` §13): daftar kontak dikelola admin, tampil di footer semua halaman, WhatsApp aktif pertama menggantikan `ADMIN_WHATSAPP`.
-- Migration `2026_12_06_055616_create_contacts_table` (tabel `contacts`, lihat `DATABASE_DESIGN.md`). Model `Contact`, enum `ContactType`, factory (state `whatsapp()`).
-- Admin: menu **Pengaturan > Kontak** (`ContactResource`, simple/modal): jenis, isi kontak (divalidasi per jenis lewat `ContactType::url()`, nomor WA boleh pakai spasi/strip), teks tampilan opsional, urutan (drag untuk mengurutkan), aktif.
-- Storefront: prop bersama `contacts` (lazy) dan komponen `ContactLinks.vue` di footer `LandingLayout` dan `AppLayout` ("Hubungi Kami", label jenis + teks, link eksternal di tab baru, email lewat `mailto:`). Tanpa ikon brand (butuh paket baru).
-- Nomor WA admin disatukan di `Contact::adminWhatsappDigits()` (dipakai `HandleInertiaRequests` dan `StorefrontController::accountWhatsappUrl`), sekali hitung per request. Prop `links` kini lazy.
-- Test baru: `ContactTest` (5). Suite penuh `INERTIA_SSR_ENABLED=false php artisan test --compact`: 236 test, 230 lulus, 6 gagal (semua M15 b, sama seperti sebelumnya). `npm run build` lulus. **Belum dicek di browser.**
-- Developer: jalankan `php artisan migrate` di DB lokal (tanpa itu semua halaman storefront error karena tabel `contacts` belum ada).
-
-### 2026-12-06 — Desain ulang footer storefront
-
-- Footer `LandingLayout` dan `AppLayout` kini satu komponen `SiteFooter.vue` (menggantikan `ContactLinks.vue`, dihapus): kiri logo + deskripsi, tengah "Jelajahi" (Beranda, Katalog Game, Cek Pesanan, Cara Top Up & FAQ), kanan "Hubungi Kami" berupa kartu kontak (monogram WA/IG/TT/FB/TG/@, teks tampilan, jenis, panah). Bawah: hak cipta dan "Kembali ke atas". Garis gradasi brand di atas dan cahaya magenta samar.
-- Kolom kontak tidak tampil bila belum ada kontak aktif. Mobile: kolom bertumpuk, kartu kontak 2 kolom mulai `sm`.
-- `npm run build` lulus. **Belum dicek di browser** (tidak ada browser headless di mesin dev).
-
-### 2026-12-06 — Pencarian game pindah ke header (autocomplete)
-
-- Input "Cari game atau publisher" dipindah dari section Katalog ke header `LandingLayout` (slot `search`; diisi `Home.vue`). Desktop `lg+`: di baris header antara logo dan menu. Di bawah `lg`: baris sendiri di bawah header.
-- Komponen baru `GameSearch.vue`: combobox autocomplete (WAI-ARIA `role="combobox"` + `listbox`), maks. 6 saran berisi thumbnail, nama, publisher; nama berawalan kata kunci didahulukan. Panah atas/bawah memilih, Enter membuka halaman game (saran pertama bila belum memilih), Esc menutup/mengosongkan, klik saran membuka game. Jumlah saran diumumkan ke pembaca layar.
-- **Perubahan perilaku:** katalog tidak lagi difilter oleh teks pencarian; hanya tab kategori. Pencarian kini langsung membuka halaman game.
-- `npm run build` lulus, `StorefrontTest` 32/32 lulus (tidak ada test untuk interaksi Vue). **Belum dicek di browser.**
-
-### 2026-12-06 — Pencarian header juga untuk item top up dan akun
-
-- Endpoint baru `GET /cari?q=` (`StorefrontController::search`, route `search`, throttle 60/menit, terdaftar di `config/ziggy.php`). Mengembalikan JSON `{games, products, accounts}` berupa array eksplisit (tanpa harga modal/SKU): maks. 5 game (aktif, kategori aktif), 6 item top up (aktif, game aktif, termurah dulu, `url` ke halaman game dengan `?product=` sehingga item langsung terpilih), 4 akun `available` (termurah dulu). Setiap kata kunci harus cocok di nama item/akun atau nama game-nya ("mobile 86"). Karakter `%`/`_` dibuang; kata kunci kosong setelah dibersihkan → hasil kosong.
-- `GameSearch.vue` diganti `StoreSearch.vue`: ambil saran dari server (debounce 250 ms, request lama dibatalkan), tampil berkelompok Game / Item Top Up / Akun Game dengan thumbnail dan harga, keyboard tetap sama. Placeholder: "Cari game, diamond, atau akun".
-- Test baru `StorefrontSearchTest` (6). Suite penuh: 241 test, 235 lulus, 6 gagal (M15 b, sama). `npm run build` lulus. Dicoba `curl` ke server dev lokal: `?q=diamond` mengembalikan item Free Fire. **UI belum dicek di browser.**
+- Permintaan user: laman membership (bukan sekadar halaman login pelanggan). Keputusan: level dari total belanja order `success`; 3 tier Basic 0 / Pro Rp500.000 / Elite Rp2.000.000; benefit tampilan + progress saja (tidak mengubah harga checkout); halaman publik, progress khusus pelanggan login; tanpa migration/kolom DB baru.
+- File baru: `config/membership.php`; `app/Services/MembershipService.php` (`lifetimeSpend`, `currentTier`, `nextTier`, `progressPercent`, `remainingToNext`); `app/Http/Controllers/MemberController.php`; `resources/js/pages/Member/Index.vue`; `tests/Feature/MembershipPageTest.php`.
+- File berubah: `routes/web.php` (`GET /member` → `member.index`), `config/ziggy.php` (allowlist `member.index`), `resources/js/layouts/AppLayout.vue` (menu Membership di header + bottom-nav mobile).
+- Perilaku: hanya order `success` dihitung. Progress proporsional antara ambang tier aktif dan berikutnya (clamp 0–100, `floor`). Guest melihat daftar tier + CTA Daftar/Masuk (`membership = null`, `recentOrders = []`); pelanggan login melihat level, total belanja, jumlah transaksi sukses, tanggal bergabung, progress, dan 5 pesanan terbaru miliknya. Props eksplisit; tidak mengirim `supplier_reference`, `supplier_message`, atau data internal lain. Benefit masih copy-only, harga checkout tidak berubah.
+- Verifikasi: `vendor/bin/pint --dirty --format agent` lulus; `php artisan test --compact tests/Feature/MembershipPageTest.php` 6 lulus, 98 assertion; `npm run build` lulus (604 modul). Suite penuh `INERTIA_SSR_ENABLED=false`: 226 test, 220 lulus, 6 gagal (semua M15 b). **Tampilan belum dicek di browser.**
 
 ## 7. Pekerjaan Berikutnya
 

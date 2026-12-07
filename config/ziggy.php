@@ -21,6 +21,7 @@ return [
         'invoice.show',
         'cek-pesanan',
         'search',
+        'member.index',
         'orders.index',
         'login',
         'login.store',
