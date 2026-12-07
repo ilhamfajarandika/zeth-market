@@ -12,7 +12,8 @@ const year = new Date().getFullYear();
 
 const quickLinks = computed(() => [
     { label: 'Beranda', href: route('home') },
-    { label: 'Katalog Game', href: `${route('home')}#katalog` },
+    { label: 'Top Up Game', href: `${route('home')}#katalog` },
+    { label: 'Stok Akun', href: `${route('home')}#akun-game` },
     { label: 'Cek Pesanan', href: route('cek-pesanan') },
     { label: 'Cara Top Up & FAQ', href: `${route('home')}#faq` },
 ]);

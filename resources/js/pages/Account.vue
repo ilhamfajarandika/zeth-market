@@ -232,7 +232,6 @@ function closeOnBackdrop(event) {
                         <BaseBadge v-if="account.discountPercent" variant="brand">-{{ account.discountPercent }}%</BaseBadge>
                         <BaseBadge v-if="account.isFlashSale" variant="brand">Flash Sale</BaseBadge>
                     </div>
-                    <p v-if="account.postedAt" class="mt-1 text-xs text-muted">Diposting {{ account.postedAt }}</p>
                 </div>
 
                 <BaseButton v-if="account.whatsappUrl" :href="account.whatsappUrl" target="_blank" rel="noopener noreferrer" block size="lg">

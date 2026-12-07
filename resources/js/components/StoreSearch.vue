@@ -1,20 +1,38 @@
 <script setup>
 import { router } from '@inertiajs/vue3';
-import { computed, onBeforeUnmount, ref, shallowRef, useId, watch } from 'vue';
+import { computed, onBeforeUnmount, shallowRef, useId, watch } from 'vue';
 import { route } from 'ziggy-js';
 
 const DEBOUNCE_MS = 250;
 
+const DEFAULT_MOST_SEARCHED = [
+    { key: 'ms-ff', label: 'Top Up Free Fire', tag: 'Top Up', query: 'Free Fire' },
+    { key: 'ms-ml', label: 'Top Up Mobile Legends', tag: 'Top Up', query: 'Mobile Legends' },
+    { key: 'ms-mlbb-acc', label: 'Stok Akun MLBB', tag: 'Stok Akun', query: 'MLBB' },
+];
+
+const { mostSearched = [] } = defineProps({
+    mostSearched: { type: Array, default: () => [] },
+});
+
+const emit = defineEmits(['select-shortcut']);
+
 const id = useId();
 const listboxId = `${id}-list`;
 const query = shallowRef('');
-const isOpen = ref(false);
-const activeIndex = ref(-1);
+const isOpen = shallowRef(false);
+const activeIndex = shallowRef(-1);
 const results = shallowRef(null);
-const status = ref('idle'); // idle | loading | error
+const status = shallowRef('idle'); // idle | loading | error
 
 let debounceTimer = null;
 let controller = null;
+
+const mostSearchedList = computed(() => (mostSearched.length ? mostSearched : DEFAULT_MOST_SEARCHED));
+const isEmptyQuery = computed(() => query.value.trim() === '');
+const showMostSearched = computed(() => isOpen.value && isEmptyQuery.value && mostSearchedList.value.length > 0);
+const showResultsPanel = computed(() => isOpen.value && !isEmptyQuery.value);
+const showPanel = computed(() => showMostSearched.value || showResultsPanel.value);
 
 // Satu daftar datar untuk navigasi keyboard; `groups` hanya untuk tampilan berkelompok.
 const options = computed(() => {
@@ -36,11 +54,10 @@ const groups = computed(() =>
         .filter((group) => group.options.length),
 );
 
-const showPanel = computed(() => isOpen.value && query.value.trim() !== '');
 const optionId = (index) => `${id}-option-${index}`;
-const activeDescendant = computed(() => (showPanel.value && activeIndex.value >= 0 ? optionId(activeIndex.value) : undefined));
+const activeDescendant = computed(() => (showResultsPanel.value && activeIndex.value >= 0 ? optionId(activeIndex.value) : undefined));
 const announcement = computed(() => {
-    if (!showPanel.value || status.value !== 'idle' || !results.value) {
+    if (!showResultsPanel.value || status.value !== 'idle' || !results.value) {
         return '';
     }
 
@@ -98,6 +115,27 @@ function openOption(option) {
     router.visit(option.url);
 }
 
+function selectMostSearched(item) {
+    if (item.url) {
+        isOpen.value = false;
+        router.visit(item.url);
+
+        return;
+    }
+
+    if (item.shortcut || item.href) {
+        isOpen.value = false;
+        emit('select-shortcut', item);
+
+        return;
+    }
+
+    if (item.query) {
+        query.value = item.query;
+        isOpen.value = true;
+    }
+}
+
 function moveActive(step) {
     const count = options.value.length;
 
@@ -112,7 +150,7 @@ function moveActive(step) {
 function onEnter() {
     const option = options.value[activeIndex.value] ?? options.value[0];
 
-    if (showPanel.value && option) {
+    if (showResultsPanel.value && option) {
         openOption(option);
     }
 }
@@ -161,36 +199,56 @@ function onEscape() {
             class="absolute inset-x-0 top-full z-50 mt-2 overflow-hidden rounded-lg border border-border bg-surface shadow-2xl shadow-black/60"
         >
             <!-- mousedown.prevent: input tidak kehilangan fokus sebelum klik pada saran diproses. -->
-            <div v-show="options.length" :id="listboxId" role="listbox" aria-label="Hasil pencarian" class="max-h-[min(28rem,70vh)] overflow-y-auto p-1.5" @mousedown.prevent>
-                <div v-for="group in groups" :key="group.key" role="group" :aria-labelledby="`${id}-group-${group.key}`" class="not-first:mt-1.5 not-first:border-t not-first:border-border not-first:pt-1.5">
-                    <p :id="`${id}-group-${group.key}`" class="px-2 pt-1 pb-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-muted">{{ group.label }}</p>
-                    <div
-                        v-for="option in group.options"
-                        :id="optionId(option.index)"
-                        :key="option.key"
-                        role="option"
-                        :aria-selected="option.index === activeIndex"
-                        class="flex cursor-pointer items-center gap-3 rounded-md p-2 transition-colors"
-                        :class="option.index === activeIndex ? 'bg-surface-raised' : 'hover:bg-surface-raised/60'"
-                        @mouseenter="activeIndex = option.index"
-                        @click="openOption(option)"
+            <div v-if="showMostSearched" class="p-3" @mousedown.prevent>
+                <p class="pb-2 font-mono text-[10px] uppercase tracking-[0.16em] text-muted">Paling sering dicari</p>
+                <div class="flex flex-wrap gap-2">
+                    <button
+                        v-for="item in mostSearchedList"
+                        :key="item.key"
+                        type="button"
+                        class="focus-ring inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-md border border-border bg-surface-raised/70 px-3 py-1.5 text-xs font-medium text-text transition-colors hover:border-brand-highlight hover:bg-surface-raised"
+                        @click="selectMostSearched(item)"
                     >
-                        <span class="grid size-10 shrink-0 place-items-center overflow-hidden rounded-md bg-surface-raised font-display text-xs font-bold text-text/85">
-                            <img v-if="option.thumbnailUrl" :src="option.thumbnailUrl" alt="" loading="lazy" decoding="async" class="size-full object-cover" />
-                            <template v-else>{{ option.title.charAt(0).toUpperCase() }}</template>
+                        <span>{{ item.label }}</span>
+                        <span v-if="item.tag" class="rounded-sm bg-ground/80 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] text-brand-highlight">
+                            {{ item.tag }}
                         </span>
-                        <span class="flex min-w-0 flex-1 flex-col">
-                            <span class="truncate text-sm font-semibold text-text">{{ option.title }}</span>
-                            <span v-if="option.subtitle" class="truncate font-mono text-[10px] uppercase tracking-[0.08em] text-muted">{{ option.subtitle }}</span>
-                        </span>
-                        <span v-if="option.meta" class="shrink-0 text-sm font-semibold text-price">{{ option.meta }}</span>
-                    </div>
+                    </button>
                 </div>
             </div>
 
-            <p v-if="status === 'error'" class="px-4 py-3 text-sm text-danger">Pencarian gagal. Coba ketik ulang sebentar lagi.</p>
-            <p v-else-if="status === 'loading' && !options.length" class="px-4 py-3 text-sm text-muted">Mencari…</p>
-            <p v-else-if="results && !options.length" class="px-4 py-3 text-sm text-muted">Tidak ada hasil untuk “{{ query.trim() }}”.</p>
+            <template v-else>
+                <div v-show="options.length" :id="listboxId" role="listbox" aria-label="Hasil pencarian" class="max-h-[min(28rem,70vh)] overflow-y-auto p-1.5" @mousedown.prevent>
+                    <div v-for="group in groups" :key="group.key" role="group" :aria-labelledby="`${id}-group-${group.key}`" class="not-first:mt-1.5 not-first:border-t not-first:border-border not-first:pt-1.5">
+                        <p :id="`${id}-group-${group.key}`" class="px-2 pt-1 pb-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-muted">{{ group.label }}</p>
+                        <div
+                            v-for="option in group.options"
+                            :id="optionId(option.index)"
+                            :key="option.key"
+                            role="option"
+                            :aria-selected="option.index === activeIndex"
+                            class="flex cursor-pointer items-center gap-3 rounded-md p-2 transition-colors"
+                            :class="option.index === activeIndex ? 'bg-surface-raised' : 'hover:bg-surface-raised/60'"
+                            @mouseenter="activeIndex = option.index"
+                            @click="openOption(option)"
+                        >
+                            <span class="grid size-10 shrink-0 place-items-center overflow-hidden rounded-md bg-surface-raised font-display text-xs font-bold text-text/85">
+                                <img v-if="option.thumbnailUrl" :src="option.thumbnailUrl" alt="" loading="lazy" decoding="async" class="size-full object-cover" />
+                                <template v-else>{{ option.title.charAt(0).toUpperCase() }}</template>
+                            </span>
+                            <span class="flex min-w-0 flex-1 flex-col">
+                                <span class="truncate text-sm font-semibold text-text">{{ option.title }}</span>
+                                <span v-if="option.subtitle" class="truncate font-mono text-[10px] uppercase tracking-[0.08em] text-muted">{{ option.subtitle }}</span>
+                            </span>
+                            <span v-if="option.meta" class="shrink-0 text-sm font-semibold text-price">{{ option.meta }}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <p v-if="status === 'error'" class="px-4 py-3 text-sm text-danger">Pencarian gagal. Coba ketik ulang sebentar lagi.</p>
+                <p v-else-if="status === 'loading' && !options.length" class="px-4 py-3 text-sm text-muted">Mencari…</p>
+                <p v-else-if="results && !options.length" class="px-4 py-3 text-sm text-muted">Tidak ada hasil untuk “{{ query.trim() }}”.</p>
+            </template>
         </div>
 
         <p class="sr-only" aria-live="polite">{{ announcement }}</p>

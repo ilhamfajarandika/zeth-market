@@ -20,8 +20,8 @@ const navItems = computed(() => [
     { label: 'Beranda', href: '#beranda' },
     ...(hasFlashSale.value ? [{ label: 'Flash Sale', href: '#flash-sale' }] : []),
     { label: 'Trending', href: '#trending' },
-    { label: 'Katalog Game', href: '#katalog' },
-    { label: 'Akun Game', href: '#akun-game' },
+    { label: 'Top Up Game', href: '#katalog' },
+    { label: 'Stok Akun', href: '#akun-game' },
     { label: 'FAQ', href: '#faq' },
 ]);
 

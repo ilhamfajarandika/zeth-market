@@ -12,9 +12,10 @@ import EmptyState from '../components/ui/EmptyState.vue';
 import AppLayout from '../layouts/AppLayout.vue';
 
 // Kontrak checkout: docs/TASK_DIVISION.md §3.4. Harga, fee, dan total dihitung server.
-const { game, products, accounts, paymentChannels, checkoutUrl, nicknameUrl } = defineProps({
+const { game, products, accounts = [], paymentChannels, checkoutUrl, nicknameUrl } = defineProps({
     game: { type: Object, required: true },
     products: { type: Array, required: true },
+    accounts: { type: Array, default: () => [] },
     paymentChannels: { type: Array, default: () => [] },
     checkoutUrl: { type: String, required: true },
     // Null jika game tidak punya kode cek nickname Melo.
@@ -24,8 +25,42 @@ const { game, products, accounts, paymentChannels, checkoutUrl, nicknameUrl } = 
 const page = usePage();
 
 const channelGroupOrder = ['QRIS', 'E-Wallet', 'Virtual Account', 'Lainnya'];
+const ALL_PRODUCT_GROUPS = 'all';
 
 const allProducts = products;
+const activeSection = shallowRef(products.length === 0 && accounts.length > 0 ? 'accounts' : 'topup');
+const activeProductGroup = shallowRef(ALL_PRODUCT_GROUPS);
+
+const productGroupTabs = computed(() => {
+    const counts = new Map();
+
+    for (const product of allProducts) {
+        const label = typeof product.group === 'string' ? product.group.trim() : '';
+
+        if (label !== '') {
+            counts.set(label, (counts.get(label) ?? 0) + 1);
+        }
+    }
+
+    if (counts.size <= 1) {
+        return [];
+    }
+
+    return [
+        { key: ALL_PRODUCT_GROUPS, label: 'Semua', count: allProducts.length },
+        ...[...counts.entries()].map(([label, count]) => ({ key: label, label, count })),
+    ];
+});
+
+const filteredProducts = computed(() => {
+    if (activeProductGroup.value === ALL_PRODUCT_GROUPS) {
+        return allProducts;
+    }
+
+    return allProducts.filter((product) => (product.group ?? '').trim() === activeProductGroup.value);
+});
+
+const gameInitials = computed(() => game.name.slice(0, 2).toUpperCase());
 
 // ?product=ID dipakai partial reload metode bayar; dibaca ulang agar pilihan bertahan saat halaman dimuat ulang.
 const productFromUrl = Number(new URL(page.url, 'http://localhost').searchParams.get('product')) || null;
@@ -234,7 +269,40 @@ function channelCardClass(channel) {
             </div>
         </section>
 
-        <form class="mt-6 grid gap-6 lg:grid-cols-3" novalidate @submit.prevent="submit">
+        <div v-if="accounts.length" class="mt-6 flex flex-wrap gap-2" role="tablist" aria-label="Kategori layanan game">
+            <button
+                type="button"
+                role="tab"
+                :aria-selected="activeSection === 'topup'"
+                class="focus-ring inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-4 font-mono text-[11px] uppercase tracking-[0.12em] transition-colors"
+                :class="
+                    activeSection === 'topup'
+                        ? 'border-brand bg-brand font-semibold text-text'
+                        : 'border-border bg-surface text-muted hover:border-brand/50 hover:text-text'
+                "
+                @click="activeSection = 'topup'"
+            >
+                <span>Top Up Game</span>
+                <span class="rounded-sm bg-ground/35 px-1.5 py-0.5 text-[10px]">{{ products.length }}</span>
+            </button>
+            <button
+                type="button"
+                role="tab"
+                :aria-selected="activeSection === 'accounts'"
+                class="focus-ring inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-4 font-mono text-[11px] uppercase tracking-[0.12em] transition-colors"
+                :class="
+                    activeSection === 'accounts'
+                        ? 'border-brand bg-brand font-semibold text-text'
+                        : 'border-border bg-surface text-muted hover:border-brand/50 hover:text-text'
+                "
+                @click="activeSection = 'accounts'"
+            >
+                <span>Stok Akun</span>
+                <span class="rounded-sm bg-ground/35 px-1.5 py-0.5 text-[10px]">{{ accounts.length }}</span>
+            </button>
+        </div>
+
+        <form v-show="activeSection === 'topup'" class="mt-6 grid gap-6 lg:grid-cols-3" novalidate @submit.prevent="submit">
             <div class="flex flex-col gap-5 lg:col-span-2">
                 <BaseCard>
                     <h2 class="mb-4 flex items-center gap-3 font-display text-base font-bold tracking-tight">
@@ -263,8 +331,26 @@ function channelCardClass(channel) {
                     </h2>
 
                     <template v-if="products.length">
+                        <div v-if="productGroupTabs.length" class="mb-4 flex flex-wrap gap-2" role="group" aria-label="Filter grup item top up">
+                            <button
+                                v-for="tab in productGroupTabs"
+                                :key="tab.key"
+                                type="button"
+                                :aria-pressed="activeProductGroup === tab.key"
+                                class="focus-ring min-h-10 cursor-pointer rounded-md border px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.1em] transition-colors"
+                                :class="
+                                    activeProductGroup === tab.key
+                                        ? 'border-brand bg-brand font-semibold text-text'
+                                        : 'border-border bg-ground text-muted hover:border-brand/50 hover:text-text'
+                                "
+                                @click="activeProductGroup = tab.key"
+                            >
+                                {{ tab.label }} ({{ tab.count }})
+                            </button>
+                        </div>
+
                         <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                            <button v-for="(product, index) in products" :key="product.id" type="button"
+                            <button v-for="(product, index) in filteredProducts" :key="product.id" type="button"
                                 :style="{ '--i': Math.min(index, 12) }"
                                 :aria-pressed="isSelected(product)"
                                 class="focus-ring stagger animate-enter relative flex cursor-pointer flex-col items-start rounded-md border p-3.5 text-left transition-colors"
@@ -411,6 +497,67 @@ function channelCardClass(channel) {
                 </div>
             </div>
         </form>
+
+        <section v-if="accounts.length && activeSection === 'accounts'" class="mt-6" aria-labelledby="game-accounts-title">
+            <div class="mb-4 border-l-2 border-brand pl-3">
+                <p class="font-mono text-[10px] uppercase tracking-[0.18em] text-brand-highlight">Stok Akun Toko</p>
+                <h2 id="game-accounts-title" class="font-display text-xl font-bold tracking-tight">Stok Akun {{ game.name }}</h2>
+                <p class="mt-0.5 text-xs text-muted">{{ accounts.length }} akun tersedia · Pembelian dibantu admin via WhatsApp</p>
+            </div>
+
+            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <article
+                    v-for="(account, index) in accounts"
+                    :key="account.id"
+                    :style="{ '--i': Math.min(index, 9) }"
+                    class="stagger animate-enter flex flex-col overflow-hidden rounded-lg border border-border bg-surface transition-colors hover:border-brand-highlight"
+                >
+                    <div class="relative aspect-[16/10] overflow-hidden bg-surface-raised">
+                        <img
+                            v-if="account.photoUrl"
+                            :src="account.photoUrl"
+                            :alt="`Foto akun ${account.name}`"
+                            loading="lazy"
+                            decoding="async"
+                            class="size-full object-cover"
+                        />
+                        <div v-else class="grid size-full place-items-center font-display text-3xl font-bold text-text/70" aria-hidden="true">
+                            {{ gameInitials }}
+                        </div>
+                        <BaseBadge v-if="account.isFlashSale || account.discountPercent" variant="brand" class="absolute top-2.5 right-2.5 bg-ground/85">
+                            {{ [account.isFlashSale ? 'Flash' : null, account.discountPercent ? `-${account.discountPercent}%` : null].filter(Boolean).join(' ') }}
+                        </BaseBadge>
+                    </div>
+
+                    <div class="flex flex-1 flex-col justify-between gap-3 border-t border-border p-4">
+                        <div class="min-w-0">
+                            <p class="truncate font-mono text-[10px] uppercase tracking-[0.1em] text-muted">{{ game.name }}</p>
+                            <h3 class="mt-0.5 truncate font-display text-base font-bold text-text">{{ account.name }}</h3>
+                            <p v-if="account.publicInfo" class="mt-1.5 line-clamp-2 text-xs leading-relaxed text-muted">
+                                {{ account.publicInfo }}
+                            </p>
+                        </div>
+
+                        <div class="flex items-center justify-between gap-2 border-t border-border pt-3">
+                            <div>
+                                <p v-if="account.strikePrice" class="font-mono text-[11px] text-muted line-through">{{ account.strikePrice }}</p>
+                                <p class="font-mono text-base font-bold text-price">{{ account.price }}</p>
+                            </div>
+                            <a
+                                v-if="account.whatsappUrl"
+                                :href="account.whatsappUrl"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="focus-ring inline-flex min-h-11 items-center rounded-md bg-brand px-3 py-1.5 font-display text-xs font-semibold text-text transition-colors hover:bg-brand-hover"
+                            >
+                                Beli via WhatsApp
+                            </a>
+                            <BaseBadge v-else variant="success">Tersedia</BaseBadge>
+                        </div>
+                    </div>
+                </article>
+            </div>
+        </section>
 
         <dialog id="nickname-dialog" ref="nicknameDialog" closedby="any" aria-labelledby="nickname-dialog-title"
             class="m-auto w-[calc(100%-2rem)] max-w-md overscroll-contain rounded-lg border border-border bg-surface p-0 text-text backdrop:overflow-hidden backdrop:overscroll-contain backdrop:bg-black/70">
