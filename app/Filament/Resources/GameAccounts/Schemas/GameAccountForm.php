@@ -10,6 +10,7 @@ use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\RawJs;
@@ -65,6 +66,9 @@ class GameAccountForm
                         $money($input, ',', '.', 0)
                     JS))
                     ->stripCharacters('.'),
+                Toggle::make('is_flash_sale')
+                    ->label('Flash sale')
+                    ->helperText('Nyalakan agar akun tampil di bagian Flash Sale halaman utama. Harga yang dibayar tetap harga diskon.'),
                 Select::make('status')
                     ->helperText('Akun dijual manual di luar sistem: ubah ke Terjual setelah akun diserahkan ke pembeli.')
                     ->options(AccountStatus::class)

@@ -6,11 +6,14 @@ use App\Enums\AccountStatus;
 use App\Enums\OrderStatus;
 use App\Models\Banner;
 use App\Models\Category;
+use App\Models\Contact;
 use App\Models\Game;
 use App\Models\GameAccount;
 use App\Models\Order;
 use App\Models\Product;
 use App\Services\Payment\DuitkuService;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Number;
@@ -42,12 +45,12 @@ class StorefrontController extends Controller
             ])
             ->values();
 
+        // Flash Sale = item yang saklarnya dinyalakan admin; harga tetap harga jual + harga coret.
         $flashSaleProducts = Product::query()
             ->active()
+            ->where('is_flash_sale', true)
             ->whereHas('game', fn ($query) => $query->where('is_active', true))
             ->with('game')
-            ->orderByRaw('CASE WHEN strike_price IS NOT NULL AND strike_price > price THEN 0 ELSE 1 END')
-            ->orderBy('price')
             ->limit(8)
             ->get()
             ->map(function (Product $product): array {
@@ -57,6 +60,7 @@ class StorefrontController extends Controller
                     : null;
 
                 return [
+                    'kind' => 'product',
                     'id' => $product->id,
                     'name' => $product->name,
                     'gameName' => $product->game->name,
@@ -68,6 +72,23 @@ class StorefrontController extends Controller
                 ];
             })
             ->values();
+
+        $flashSaleAccounts = GameAccount::query()
+            ->where('status', AccountStatus::Available)
+            ->where('is_flash_sale', true)
+            ->with('game')
+            ->orderBy('price')
+            ->limit(8)
+            ->get()
+            ->map(fn (GameAccount $account): array => [
+                'kind' => 'account',
+                'id' => $account->id,
+                'name' => $account->name,
+                'gameName' => $account->game->name,
+                'gameThumbnailUrl' => $account->game->thumbnail ? Storage::disk('public')->url($account->game->thumbnail) : null,
+                ...$this->accountPrices($account),
+                'url' => route('account.show', $account),
+            ]);
 
         $availableAccounts = GameAccount::query()
             ->where('status', AccountStatus::Available)
@@ -99,7 +120,7 @@ class StorefrontController extends Controller
                 'name' => $category->name,
                 'games' => $category->games->map(fn (Game $game): array => $this->gameSummary($game))->values(),
             ])->values(),
-            'flashSaleProducts' => $flashSaleProducts,
+            'flashSaleItems' => $flashSaleProducts->concat($flashSaleAccounts)->values(),
             'availableAccounts' => $availableAccounts,
         ]);
     }
@@ -155,6 +176,88 @@ class StorefrontController extends Controller
             'checkoutUrl' => route('checkout.store', $game),
             // Null = game tidak punya kode cek nickname Melo; pembeli tetap bisa lanjut bayar.
             'nicknameUrl' => $game->melo_game_code ? route('nickname.check', $game) : null,
+        ]);
+    }
+
+    /**
+     * Saran pencarian header beranda: game, item top up, dan akun yang dijual. Setiap kata harus cocok
+     * di nama item atau nama game-nya, jadi "mobile 86" menemukan "86 Diamonds" Mobile Legends.
+     *
+     * @return JsonResponse<array{games: list<array<string, mixed>>, products: list<array<string, mixed>>, accounts: list<array<string, mixed>>}>
+     */
+    public function search(Request $request): JsonResponse
+    {
+        $validated = $request->validate(['q' => ['required', 'string', 'max:50']]);
+
+        // % dan _ adalah wildcard LIKE; dibuang karena tidak berarti apa pun untuk nama game/item.
+        $words = collect(preg_split('/\s+/', str_replace(['%', '_', '\\'], '', $validated['q'])))
+            ->filter(fn (string $word): bool => $word !== '')
+            ->take(5)
+            ->all();
+
+        if ($words === []) {
+            return response()->json(['games' => [], 'products' => [], 'accounts' => []]);
+        }
+
+        $matchesWords = function (Builder $query, array $columns, ?string $gameRelation = null) use ($words): void {
+            foreach ($words as $word) {
+                $query->where(function (Builder $match) use ($word, $columns, $gameRelation): void {
+                    foreach ($columns as $column) {
+                        $match->orWhere($column, 'like', "%{$word}%");
+                    }
+
+                    if ($gameRelation !== null) {
+                        $match->orWhereHas($gameRelation, fn (Builder $game) => $game->where('name', 'like', "%{$word}%"));
+                    }
+                });
+            }
+        };
+
+        $games = Game::query()
+            ->active()
+            ->whereHas('category', fn (Builder $category) => $category->where('is_active', true))
+            ->tap(fn (Builder $query) => $matchesWords($query, ['name', 'publisher']))
+            ->limit(5)
+            ->get()
+            ->map(fn (Game $game): array => $this->gameSummary($game));
+
+        $products = Product::query()
+            ->active()
+            ->whereHas('game', fn (Builder $game) => $game->where('is_active', true))
+            ->tap(fn (Builder $query) => $matchesWords($query, ['name'], 'game'))
+            ->with('game')
+            ->limit(6)
+            ->get()
+            ->map(fn (Product $product): array => [
+                'id' => $product->id,
+                'name' => $product->name,
+                'gameName' => $product->game->name,
+                'thumbnailUrl' => $product->game->thumbnail ? Storage::disk('public')->url($product->game->thumbnail) : null,
+                'price' => $this->rupiah($product->price),
+                'url' => route('game.show', ['game' => $product->game, 'product' => $product->id]),
+            ]);
+
+        $accounts = GameAccount::query()
+            ->where('status', AccountStatus::Available)
+            ->tap(fn (Builder $query) => $matchesWords($query, ['name'], 'game'))
+            ->with('game')
+            ->orderBy('price')
+            ->limit(4)
+            ->get()
+            ->map(fn (GameAccount $account): array => [
+                'id' => $account->id,
+                'name' => $account->name,
+                'gameName' => $account->game->name,
+                'thumbnailUrl' => $this->accountImageUrls($account)[0]
+                    ?? ($account->game->thumbnail ? Storage::disk('public')->url($account->game->thumbnail) : null),
+                'price' => $this->rupiah($account->price),
+                'url' => route('account.show', $account),
+            ]);
+
+        return response()->json([
+            'games' => $games->values(),
+            'products' => $products->values(),
+            'accounts' => $accounts->values(),
         ]);
     }
 
@@ -215,7 +318,7 @@ class StorefrontController extends Controller
     }
 
     /**
-     * @return array{id: int, name: string, group: ?string, price: string, strikePrice: ?string}
+     * @return array{id: int, name: string, group: ?string, price: string, strikePrice: ?string, isFlashSale: bool}
      */
     private function productCard(Product $product): array
     {
@@ -227,6 +330,7 @@ class StorefrontController extends Controller
             'group' => $product->group,
             'price' => $this->rupiah($product->price),
             'strikePrice' => $hasStrikePrice ? $this->rupiah($product->strike_price) : null,
+            'isFlashSale' => $product->is_flash_sale,
         ];
     }
 
@@ -251,7 +355,7 @@ class StorefrontController extends Controller
     }
 
     /**
-     * @return array{price: string, strikePrice: ?string, discountPercent: ?int}
+     * @return array{price: string, strikePrice: ?string, discountPercent: ?int, isFlashSale: bool}
      */
     private function accountPrices(GameAccount $account): array
     {
@@ -261,20 +365,16 @@ class StorefrontController extends Controller
             'price' => $this->rupiah($account->price),
             'strikePrice' => $discountPercent !== null ? $this->rupiah($account->strike_price) : null,
             'discountPercent' => $discountPercent,
+            'isFlashSale' => $account->is_flash_sale,
         ];
     }
 
     private function accountWhatsappUrl(GameAccount $account): ?string
     {
-        $rawNumber = (string) config('services.whatsapp.admin_number', '');
-        $digits = preg_replace('/\D+/', '', $rawNumber) ?? '';
+        $digits = Contact::adminWhatsappDigits();
 
-        if ($digits === '') {
+        if ($digits === null) {
             return null;
-        }
-
-        if (str_starts_with($digits, '0')) {
-            $digits = '62'.substr($digits, 1);
         }
 
         $gameName = $account->relationLoaded('game') && $account->game ? $account->game->name : 'Game';

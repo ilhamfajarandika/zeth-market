@@ -368,4 +368,47 @@ class StorefrontTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page->where('order.payment.qrImage', null)->where('order.payment.code', '8808123456789'));
     }
+
+    public function test_home_flash_sale_lists_only_switched_on_active_products_and_available_accounts(): void
+    {
+        $flashProduct = Product::factory()->create(['name' => 'Flash 86', 'price' => 20000, 'strike_price' => 25000, 'is_flash_sale' => true]);
+        Product::factory()->create(['name' => 'Biasa', 'price' => 1000, 'is_flash_sale' => false]);
+        Product::factory()->create(['name' => 'Flash Nonaktif', 'is_active' => false, 'is_flash_sale' => true]);
+        $flashAccount = GameAccount::factory()->create(['name' => 'Akun Flash', 'price' => 80000, 'strike_price' => 100000, 'is_flash_sale' => true]);
+        GameAccount::factory()->sold()->create(['is_flash_sale' => true]);
+        GameAccount::factory()->create(['is_flash_sale' => false]);
+
+        $this->get(route('home'))->assertInertia(fn (Assert $page) => $page
+            ->has('flashSaleItems', 2)
+            ->where('flashSaleItems.0.kind', 'product')
+            ->where('flashSaleItems.0.name', 'Flash 86')
+            ->where('flashSaleItems.0.price', Number::currency(20000, 'IDR', 'id'))
+            ->where('flashSaleItems.0.strikePrice', Number::currency(25000, 'IDR', 'id'))
+            ->where('flashSaleItems.0.discountPercent', 20)
+            ->where('flashSaleItems.0.url', route('game.show', ['game' => $flashProduct->game, 'product' => $flashProduct->id]))
+            ->missing('flashSaleItems.0.base_price')
+            ->where('flashSaleItems.1.kind', 'account')
+            ->where('flashSaleItems.1.name', 'Akun Flash')
+            ->where('flashSaleItems.1.price', Number::currency(80000, 'IDR', 'id'))
+            ->where('flashSaleItems.1.strikePrice', Number::currency(100000, 'IDR', 'id'))
+            ->where('flashSaleItems.1.isFlashSale', true)
+            ->where('flashSaleItems.1.url', route('account.show', $flashAccount)));
+    }
+
+    public function test_home_flash_sale_is_empty_when_no_item_is_switched_on(): void
+    {
+        Product::factory()->create(['price' => 20000, 'strike_price' => 25000]);
+
+        $this->get(route('home'))->assertInertia(fn (Assert $page) => $page->where('flashSaleItems', []));
+    }
+
+    public function test_game_and_account_pages_mark_flash_sale_items(): void
+    {
+        $game = Game::factory()->create();
+        Product::factory()->for($game)->create(['is_flash_sale' => true]);
+        $account = GameAccount::factory()->create(['is_flash_sale' => true]);
+
+        $this->get(route('game.show', $game))->assertInertia(fn (Assert $page) => $page->where('products.0.isFlashSale', true));
+        $this->get(route('account.show', $account))->assertInertia(fn (Assert $page) => $page->where('account.isFlashSale', true));
+    }
 }

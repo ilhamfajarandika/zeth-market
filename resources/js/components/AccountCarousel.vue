@@ -48,8 +48,8 @@ function scrollTrack(direction) {
                         <BaseBadge v-if="slide.isSample" variant="neutral" class="absolute top-2.5 left-2.5 bg-ground/85">
                             Foto contoh
                         </BaseBadge>
-                        <BaseBadge v-if="slide.discountPercent" variant="brand" class="absolute top-2.5 right-2.5 bg-ground/85">
-                            -{{ slide.discountPercent }}%
+                        <BaseBadge v-if="slide.isFlashSale || slide.discountPercent" variant="brand" class="absolute top-2.5 right-2.5 bg-ground/85">
+                            {{ [slide.isFlashSale ? 'Flash' : null, slide.discountPercent ? `-${slide.discountPercent}%` : null].filter(Boolean).join(' ') }}
                         </BaseBadge>
                     </component>
 

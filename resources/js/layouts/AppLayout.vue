@@ -4,15 +4,19 @@ import { computed } from 'vue';
 import { route } from 'ziggy-js';
 import BrandLogo from '../components/BrandLogo.vue';
 import ProfileMenu from '../components/ProfileMenu.vue';
+import SiteFooter from '../components/SiteFooter.vue';
 
 const page = usePage();
-const appName = computed(() => page.props.appName ?? 'Zeth Market');
 const authUser = computed(() => page.props.auth?.user ?? null);
 const whatsappUrl = computed(() => page.props.links?.whatsapp ?? null);
 const isHome = computed(() => page.component === 'Home');
 const isOrderLookup = computed(() => page.component === 'CekPesanan');
 const orderLookupUrl = route('cek-pesanan');
 const year = new Date().getFullYear();
+
+function logout() {
+    router.post(route('logout'));
+}
 </script>
 
 <template>
@@ -69,11 +73,7 @@ const year = new Date().getFullYear();
             <slot />
         </main>
 
-        <footer class="border-t border-border bg-ground pb-16 md:pb-0">
-            <p class="mx-auto max-w-7xl px-4 py-6 text-xs leading-relaxed text-muted sm:px-6 lg:px-8">
-                Top up game dengan proses otomatis. Masukkan ID, pilih nominal, bayar, selesai. &copy; {{ year }} {{ appName }}. Semua hak dilindungi.
-            </p>
-        </footer>
+        <SiteFooter class="pb-16 md:pb-0" />
 
         <nav class="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-ground md:hidden" aria-label="Navigasi mobile">
             <div

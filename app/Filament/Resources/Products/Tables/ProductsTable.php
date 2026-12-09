@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Products\Tables;
 
 use App\Models\Product;
+use Closure;
 use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
@@ -20,6 +21,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Number;
 
 class ProductsTable
 {
@@ -48,10 +50,28 @@ class ProductsTable
                 TextInputColumn::make('price')
                     ->label('Harga jual')
                     ->type('number')
-                    ->rules(['required', 'integer', 'min:0'])
+                    ->rules(fn (Product $record): array => [
+                        'required',
+                        'integer',
+                        'min:0',
+                        // Sama dengan form Produk: harga coret hanya tampil bila lebih besar dari harga jual.
+                        function (string $attribute, mixed $value, Closure $fail) use ($record): void {
+                            if ($record->strike_price !== null && (int) $value >= $record->strike_price) {
+                                $fail('Harga jual harus lebih kecil dari harga coret ('.Number::currency($record->strike_price, 'IDR', 'id', 0).'). Ubah atau kosongkan harga coret lewat tombol Edit.');
+                            }
+                        },
+                    ])
+                    ->validationMessages([
+                        'required' => 'Harga jual wajib diisi.',
+                        'integer' => 'Harga jual harus berupa angka bulat tanpa titik atau koma.',
+                        'min' => 'Harga jual tidak boleh negatif.',
+                    ])
                     ->sortable(),
                 ToggleColumn::make('is_active')
                     ->label('Aktif')
+                    ->sortable(),
+                ToggleColumn::make('is_flash_sale')
+                    ->label('Flash sale')
                     ->sortable(),
                 TextColumn::make('updated_at')
                     ->dateTime()
@@ -62,6 +82,10 @@ class ProductsTable
                 Filter::make('active_only')
                     ->label('Aktif saja')
                     ->query(fn (Builder $query): Builder => $query->where('is_active', true))
+                    ->toggle(),
+                Filter::make('flash_sale')
+                    ->label('Flash sale saja')
+                    ->query(fn (Builder $query): Builder => $query->where('is_flash_sale', true))
                     ->toggle(),
                 Filter::make('unpriced')
                     ->label('Belum ada harga jual')
@@ -79,6 +103,8 @@ class ProductsTable
             ->toolbarActions([
                 BulkActionGroup::make([
                     self::setPriceBulkAction(),
+                    self::flashSaleBulkAction(true),
+                    self::flashSaleBulkAction(false),
                     DeleteBulkAction::make(),
                 ]),
             ]);
@@ -130,6 +156,25 @@ class ProductsTable
 
                 Notification::make()
                     ->title("Harga jual diatur untuk {$targets->count()} produk")
+                    ->success()
+                    ->send();
+            })
+            ->deselectRecordsAfterCompletion();
+    }
+
+    /**
+     * Nyalakan atau matikan flash sale untuk item terpilih (P12). Harga tidak diubah.
+     */
+    private static function flashSaleBulkAction(bool $isOn): BulkAction
+    {
+        return BulkAction::make($isOn ? 'flashSaleOn' : 'flashSaleOff')
+            ->label($isOn ? 'Nyalakan flash sale' : 'Matikan flash sale')
+            ->icon($isOn ? Heroicon::OutlinedBolt : Heroicon::OutlinedBoltSlash)
+            ->action(function (Collection $records) use ($isOn): void {
+                $records->toQuery()->update(['is_flash_sale' => $isOn]);
+
+                Notification::make()
+                    ->title('Flash sale '.($isOn ? 'dinyalakan' : 'dimatikan')." untuk {$records->count()} item")
                     ->success()
                     ->send();
             })
