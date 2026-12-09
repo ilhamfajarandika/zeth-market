@@ -1,0 +1,126 @@
+x-app-service: &app-service
+  build:
+    context: .
+    dockerfile: Dockerfile
+    target: production
+  image: topup-game-app:latest
+  env_file:
+    - .env
+  environment:
+    APP_ENV: ${DOCKER_APP_ENV:-production}
+    APP_DEBUG: ${DOCKER_APP_DEBUG:-false}
+    APP_URL: ${DOCKER_APP_URL:-http://localhost:8080}
+    LOG_CHANNEL: ${DOCKER_LOG_CHANNEL:-stderr}
+
+    DB_CONNECTION: mysql
+    DB_HOST: mysql
+    DB_PORT: 3306
+    DB_DATABASE: ${DOCKER_DB_DATABASE:-topup_game}
+    DB_USERNAME: ${DOCKER_DB_USERNAME:-topup}
+    DB_PASSWORD: ${DOCKER_DB_PASSWORD:-topup_local_password}
+
+    CACHE_STORE: redis
+    SESSION_DRIVER: redis
+    QUEUE_CONNECTION: redis
+
+    REDIS_CLIENT: phpredis
+    REDIS_HOST: redis
+    REDIS_PORT: 6379
+    REDIS_PASSWORD: ${DOCKER_REDIS_PASSWORD:-null}
+  volumes:
+    - storage_public:/var/www/html/storage/app/public
+  restart: unless-stopped
+
+services:
+  app:
+    <<: *app-service
+    healthcheck:
+      test: ["CMD-SHELL", "php -r 'exit(@fsockopen(\"127.0.0.1\", 9000) ? 0 : 1);'"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  nginx:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: nginx
+    image: topup-game-nginx:latest
+    ports:
+      - "${DOCKER_APP_PORT:-8080}:80"
+    volumes:
+      - storage_public:/var/www/html/storage/app/public:ro
+    depends_on:
+      app:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/up >/dev/null 2>&1 || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  mysql:
+    image: mysql:8.0
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    environment:
+      MYSQL_DATABASE: ${DOCKER_DB_DATABASE:-topup_game}
+      MYSQL_USER: ${DOCKER_DB_USERNAME:-topup}
+      MYSQL_PASSWORD: ${DOCKER_DB_PASSWORD:-topup_local_password}
+      MYSQL_ROOT_PASSWORD: ${DOCKER_MYSQL_ROOT_PASSWORD:-local_root_password}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  queue:
+    <<: *app-service
+    user: www-data
+    command: ["php", "artisan", "queue:work", "redis", "--sleep=3", "--tries=3", "--timeout=90", "--max-time=3600"]
+    depends_on:
+      app:
+        condition: service_healthy
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  scheduler:
+    <<: *app-service
+    user: www-data
+    command: ["php", "artisan", "schedule:work"]
+    depends_on:
+      app:
+        condition: service_healthy
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+volumes:
+  mysql_data:
+  redis_data:
+  storage_public:
