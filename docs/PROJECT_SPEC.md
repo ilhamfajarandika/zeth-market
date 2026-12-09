@@ -50,7 +50,7 @@ Semua produk di `products` adalah top up. Akun game **bukan** produk (keputusan 
 | P4  | Pilih metode bayar & checkout              | [FINAL]       |
 | P5  | Halaman invoice (3)                        | [FINAL]       |
 | P6  | Cek status order via nomor invoice         | [REKOMENDASI] |
-| P7  | Registrasi & login pelanggan (opsional)    | [FINAL]       |
+| P7  | Registrasi & login pelanggan (opsional) (6) | [FINAL], login Google disetujui PO 2026-12-09 |
 | P8  | Riwayat transaksi pelanggan login          | [FINAL]       |
 | P9  | Notifikasi hasil order (email / WA)        | [TBD]         |
 | P10 | Checkbox "ID sudah benar"                  | [REKOMENDASI] |
@@ -63,6 +63,7 @@ Catatan:
 3. Menampilkan status order, instruksi bayar, dan hasil (SN top up / detail akun).
 4. P11 disetujui PO 2026-11-27: hasil 200 di-cache 1 hari, hasil 404 tidak di-cache, tanpa batas biaya. Pemetaan game ke `game_code` Melo, batas per IP, dan posisi tombol belum diputuskan (CURRENT_STATUS §5 no. 15–17).
 5. P12: saklar on/off per item (`is_flash_sale`, produk dan akun). Item yang dinyalakan tampil di deretan Flash Sale beranda dengan badge "Flash Sale". **Tidak ada harga terpisah**: harga tetap `price` dengan `strike_price` sebagai harga coret. Tanpa jadwal dan tanpa kuota.
+6. P7 (keputusan PO 2026-12-09): login juga lewat Google (Socialite). Registrasi form: nama, email, WhatsApp, dan password **wajib semua**. Nomor WhatsApp wajib juga untuk daftar lewat Google (diisi dulu sebelum akun dibuat), unik per akun, disimpan dalam format `08…`. **Cara masuk mengikuti cara daftar:** akun yang daftar lewat form hanya masuk pakai email + password, akun yang daftar lewat Google hanya masuk lewat Google. Email yang sudah terdaftar lewat form tidak disambungkan ke Google. Admin tidak boleh login lewat Google. Akun lama tanpa WA tidak dipaksa mengisi.
 - P9: kanal notifikasi dan apakah masuk scope belum diputuskan.
 
 ## 6. Fitur Admin
@@ -154,6 +155,7 @@ Bagian ini satu-satunya sumber resmi stack dan versinya. Dokumen lain cukup meru
 | Cache & queue | Redis (production), database driver (dev)         | [FINAL]             |
 | Supplier      | Melo H2H API                                      | [FINAL]             |
 | Payment       | **Duitku** (API langsung, tanpa SDK) (1)          | [FINAL]             |
+| Login sosial  | Google OAuth via `laravel/socialite` ^5.33 (3)    | [FINAL]             |
 | Testing       | PHPUnit + Postman CLI                             | [FINAL]             |
 | Deploy        | VPS + Coolify **atau** Laravel Forge + Cloudflare | [TBD] Coolify/Forge |
 | Notifikasi    | Email (mailer Laravel) (2)                        | [TBD]               |
@@ -161,6 +163,7 @@ Bagian ini satu-satunya sumber resmi stack dan versinya. Dokumen lain cukup meru
 Catatan:
 1. Dipilih PO 2026-11-14, menggantikan Tripay. Library `duitkupg/duitku-php` tidak dipakai (lihat `API_INTEGRATION.md` §3).
 2. WhatsApp gateway (Fonnte/Wablas) = teknologi baru, butuh persetujuan.
+3. Disetujui PO 2026-12-09 untuk login pelanggan (§5 P7 catatan 6). Detail di `API_INTEGRATION.md` §7.
 
 ## 12. Kriteria Keberhasilan
 
@@ -186,4 +189,5 @@ Catatan:
 | 2026-11-17 | Akun game hanya display, dijual manual di luar sistem; admin mengubah status akun (terjual dll.) di admin panel. Checkout, order, dan callback hanya untuk top up (K1) | PO |
 | 2026-11-22 | Semua produk adalah top up (kolom `products.type` dan `orders.product_type` dihapus). Akun game dipisah ke tabel `game_accounts` yang berdiri sendiri, tanpa kredensial di sistem. Stok/reservasi akun (`AccountStockService`, `accounts:release-expired`) dihapus | PO |
 | 2026-12-04 | Flash sale (P12): saklar on/off per item untuk top up dan akun game, memakai harga jual dan harga coret yang sudah ada (tanpa harga flash terpisah), tanpa jadwal, tanpa kuota | PO |
+| 2026-12-09 | Login pelanggan dengan Google (`laravel/socialite`, kolom `users.google_id` + `avatar_url`); semua isian registrasi wajib termasuk WhatsApp (unik); akun form hanya login dengan password, akun Google hanya login dengan Google, tanpa penyambungan otomatis (§5 P7 catatan 6) | PO |
 | 2026-12-06 | Kontak toko dikelola admin (tabel `contacts`, menu Pengaturan > Kontak) dan tampil di footer semua halaman storefront. WhatsApp aktif pertama menggantikan `ADMIN_WHATSAPP` untuk tombol WhatsApp; `.env` jadi cadangan | PO |

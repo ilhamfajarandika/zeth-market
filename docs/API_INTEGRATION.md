@@ -240,3 +240,14 @@ Mekanisme per invoice: job callback tidak memakai `ShouldBeUnique`. Row lock (`l
 - Feature test memakai `Http::fake()`. Tidak boleh ada request ke API asli dari test.
 - Uji manual memakai Postman CLI (sudah terpasang) ke sandbox: buat transaksi, kirim callback dengan signature benar/salah, kirim callback dua kali.
 - Sebelum go-live: transaksi nyata dengan nominal kecil untuk setiap metode bayar yang diaktifkan.
+
+## 7. Login Google (OAuth) [FINAL, disetujui PO 2026-12-09]
+
+- Library: `laravel/socialite` (driver `google`, endpoint userinfo OpenID v3). Tanpa `api_logs`: tidak ada transaksi uang.
+- Config: `config/services.php` `google` ← `.env` `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` (opsional, default `/auth/google/callback` relatif ke `APP_URL`). Redirect URI yang sama wajib didaftarkan di Google Cloud Console.
+- Route (grup `guest`): `GET /auth/google` (`login.google`) → Google; `GET /auth/google/callback` (`login.google.callback`), keduanya throttle 10/menit. Akun baru: `GET/POST /register/google` (`register.google`, `register.google.store`) untuk mengisi WhatsApp.
+- Field yang dipakai: `sub` → `users.google_id`, `email` (wajib `email_verified === true`), `name`, `picture` → `users.avatar_url` (diperbarui tiap login).
+- User dicari hanya lewat `google_id`. Email yang sudah dipakai akun form/admin/akun Google lain ditolak, tidak disambungkan (keputusan PO 2026-12-09).
+- Kegagalan (state OAuth tidak cocok, user membatalkan, error HTTP Google) → `report()` lalu kembali ke `/login` dengan error `google`. Tidak ada retry.
+- Test: `Socialite::fake('google', $user)` di `GoogleLoginTest`. Test redirect memakai provider asli tanpa HTTP (hanya membentuk URL `accounts.google.com`).
+

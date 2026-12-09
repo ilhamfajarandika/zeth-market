@@ -84,7 +84,9 @@ Singkatan: **PK** primary key · **FK** foreign key · **UQ** unique · **IDX** 
 | `id`                | BIGINT PK       |                                       |
 | `name`              | VARCHAR         |                                       |
 | `email`             | VARCHAR UQ      |                                       |
-| `whatsapp`          | VARCHAR(20) N   |                                       |
+| `google_id`         | VARCHAR UQ N    | ID akun Google (`sub`), login Google  |
+| `avatar_url`        | VARCHAR(2048) N | URL foto profil Google, di-hotlink    |
+| `whatsapp`          | VARCHAR(20) UQ N | Format `08…` (3)                     |
 | `email_verified_at` | TIMESTAMP N     | Verifikasi email pelanggan = [TBD]    |
 | `password`          | VARCHAR         | Hash (cast `hashed`)                  |
 | `role`              | VARCHAR(20) IDX | Default `member` (1)                  |
@@ -92,6 +94,8 @@ Singkatan: **PK** primary key · **FK** foreign key · **UQ** unique · **IDX** 
 | timestamps          |                 |                                       |
 
 1. Nilai: `admin` / `member` (pelanggan). Role `reseller` dan kolom `balance` dihapus 2026-11-22 (`2026_11_22_120007`, user `reseller` lama diubah jadi `member`).
+2. Migration `2026_12_09_220125_update_users_for_google_and_whatsapp_login` (keputusan PO 2026-12-09): tambah `google_id` dan `avatar_url`, `whatsapp` dinormalisasi lalu diberi unique index.
+3. Wajib untuk registrasi baru (form dan Google), nullable untuk akun lama. Mutator `User::whatsapp` menormalisasi setiap simpan lewat `User::normalizeWhatsapp()`: spasi/strip dibuang, awalan `+62`/`62` jadi `0`. Migration gagal jika ada nomor kembar setelah normalisasi (data tidak digabung otomatis).
 
 ### `categories`
 

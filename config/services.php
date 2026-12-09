@@ -53,6 +53,13 @@ return [
         'low_balance_threshold' => (int) env('MELO_LOW_BALANCE_THRESHOLD', 500000),
     ],
 
+    // Login pelanggan dengan Google (Socialite). Redirect relatif diubah ke URL absolut dari APP_URL.
+    'google' => [
+        'client_id' => env('GOOGLE_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_CLIENT_SECRET'),
+        'redirect' => env('GOOGLE_REDIRECT_URI', '/auth/google/callback'),
+    ],
+
     'whatsapp' => [
         'admin_number' => env('ADMIN_WHATSAPP'),
     ],

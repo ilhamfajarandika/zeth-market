@@ -1,6 +1,7 @@
 <script setup>
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { route } from 'ziggy-js';
+import GoogleSignInButton from '../../components/GoogleSignInButton.vue';
 import BaseButton from '../../components/ui/BaseButton.vue';
 import BaseCard from '../../components/ui/BaseCard.vue';
 import BaseInput from '../../components/ui/BaseInput.vue';
@@ -36,7 +37,9 @@ function submit() {
                     Simpan riwayat top up dan pembelian akun game dalam satu tempat.
                 </p>
 
-                <form class="mt-6 flex flex-col gap-4" @submit.prevent="submit">
+                <GoogleSignInButton />
+
+                <form class="mt-4 flex flex-col gap-4" @submit.prevent="submit">
                     <BaseInput
                         v-model="form.name"
                         label="Nama"
@@ -59,12 +62,13 @@ function submit() {
 
                     <BaseInput
                         v-model="form.whatsapp"
-                        label="WhatsApp (opsional)"
+                        label="WhatsApp"
                         type="tel"
                         inputmode="tel"
                         autocomplete="tel"
                         placeholder="08xxxxxxxxxx"
                         :error="form.errors.whatsapp"
+                        required
                     />
 
                     <BaseInput

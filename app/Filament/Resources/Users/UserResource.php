@@ -7,6 +7,7 @@ use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Filament\Resources\Users\Pages\ViewUser;
 use App\Filament\Resources\Users\Schemas\UserInfolist;
 use App\Filament\Resources\Users\Tables\UsersTable;
+use App\Filament\Resources\Users\Widgets\CustomerBuyerOverview;
 use App\Models\User;
 use BackedEnum;
 use Filament\Resources\Resource;
@@ -72,6 +73,11 @@ class UserResource extends Resource
     public static function table(Table $table): Table
     {
         return UsersTable::configure($table);
+    }
+
+    public static function getWidgets(): array
+    {
+        return [CustomerBuyerOverview::class];
     }
 
     public static function getPages(): array

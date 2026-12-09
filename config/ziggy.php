@@ -27,6 +27,8 @@ return [
         'login.store',
         'register',
         'register.store',
+        'login.google',
+        'register.google.store',
         'logout',
     ],
 
