@@ -3,6 +3,7 @@ import { Link, router, usePage } from '@inertiajs/vue3';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { route } from 'ziggy-js';
 import BrandLogo from '../components/BrandLogo.vue';
+import ProfileMenu from '../components/ProfileMenu.vue';
 
 const page = usePage();
 const appName = computed(() => page.props.appName ?? 'Zeth Market');
@@ -106,29 +107,17 @@ onBeforeUnmount(() => {
                     >
                         Hubungi Admin
                     </a>
-                    <template v-if="authUser">
-                        <Link
-                            :href="route('orders.index')"
-                            class="focus-ring relative py-2 font-mono text-[11px] uppercase tracking-[0.18em] text-muted transition-colors after:absolute after:inset-x-0 after:bottom-0 after:h-px after:origin-left after:scale-x-0 after:bg-brand after:transition-transform hover:text-text hover:after:scale-x-100"
-                        >
-                            Riwayat
-                        </Link>
-                        <button
-                            type="button"
-                            class="cursor-pointer focus-ring relative py-2 font-mono text-[11px] uppercase tracking-[0.18em] text-muted transition-colors after:absolute after:inset-x-0 after:bottom-0 after:h-px after:origin-left after:scale-x-0 after:bg-brand after:transition-transform hover:text-text hover:after:scale-x-100"
-                            @click="logout"
-                        >
-                            Keluar
-                        </button>
-                    </template>
                     <Link
-                        v-else
+                        v-if="!authUser"
                         :href="route('login')"
                         class="focus-ring relative py-2 font-mono text-[11px] uppercase tracking-[0.18em] text-muted transition-colors after:absolute after:inset-x-0 after:bottom-0 after:h-px after:origin-left after:scale-x-0 after:bg-brand after:transition-transform hover:text-text hover:after:scale-x-100"
                     >
                         Masuk
                     </Link>
                 </nav>
+
+                <!-- Di luar <nav> agar tetap tampil di mobile, di samping tombol Menu. -->
+                <ProfileMenu class="ml-auto md:ml-0" />
 
                 <button
                     ref="toggleButton"

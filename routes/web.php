@@ -18,8 +18,6 @@ Route::controller(StorefrontController::class)->group(function () {
     Route::get('/cek-pesanan', 'orderLookup')->name('cek-pesanan');
 });
 
-Route::get('/member', MemberController::class)->name('member.index');
-
 // Throttle: setiap checkout membuat transaksi Duitku.
 Route::post('/game/{game}/checkout', [CheckoutController::class, 'store'])
     ->middleware('throttle:10,1')
@@ -38,6 +36,7 @@ Route::middleware('guest')->controller(CustomerAuthController::class)->group(fun
 });
 
 Route::middleware('auth')->group(function () {
+    Route::get('/dashboard', MemberController::class)->name('member.index');
     Route::get('/orders', OrderHistoryController::class)->name('orders.index');
     Route::post('/logout', [CustomerAuthController::class, 'logout'])->name('logout');
 });
