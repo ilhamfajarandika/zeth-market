@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\OrderStatus;
 use App\Models\Order;
 use App\Models\User;
+use App\Services\MembershipService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -21,21 +22,12 @@ class MembershipPageTest extends TestCase
         config(['inertia.ssr.enabled' => false]);
     }
 
-    public function test_guest_can_view_membership_tiers_without_personal_data(): void
+    public function test_guest_is_redirected_to_login(): void
     {
-        $this->get(route('member.index'))
-            ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page
-                ->component('Member/Index')
-                ->has('tiers', 3)
-                ->where('tiers.0.key', 'basic')
-                ->where('tiers.1.key', 'pro')
-                ->where('tiers.2.key', 'elite')
-                ->where('membership', null)
-                ->has('recentOrders', 0));
+        $this->get(route('member.index'))->assertRedirect(route('login'));
     }
 
-    public function test_level_only_counts_successful_orders(): void
+    public function test_summary_only_counts_successful_orders_and_hides_rank(): void
     {
         $customer = User::factory()->create();
 
@@ -48,52 +40,53 @@ class MembershipPageTest extends TestCase
             ->get(route('member.index'))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->where('membership.currentTier.key', 'pro')
-                ->where('membership.nextTier.key', 'elite')
+                ->missing('tiers')
+                ->missing('membership.currentTier')
+                ->missing('membership.nextTier')
+                ->missing('membership.progressPercent')
                 ->where('membership.successOrders', 2)
-                ->where('membership.progressPercent', 20)
-                ->where('membership.lifetimeSpend', fn ($value): bool => is_string($value) && str_contains($value, '800.000'))
-                ->where('membership.remainingToNext', fn ($value): bool => is_string($value) && str_contains($value, '1.200.000')));
+                ->where('membership.lifetimeSpend', fn ($value): bool => is_string($value) && str_contains($value, '800.000')));
     }
 
-    public function test_customer_stays_basic_below_pro_threshold(): void
+    public function test_dashboard_shows_monthly_spend_for_current_month_only(): void
     {
+        $this->travelTo('2026-12-15 10:00:00');
         $customer = User::factory()->create();
-        Order::factory()->for($customer)->create(['status' => OrderStatus::Success, 'total' => 499_999]);
+
+        Order::factory()->for($customer)->create(['status' => OrderStatus::Success, 'total' => 100_000, 'created_at' => '2026-12-01 00:00:00']);
+        Order::factory()->for($customer)->create(['status' => OrderStatus::Success, 'total' => 200_000, 'created_at' => '2026-11-30 23:59:59']);
+        Order::factory()->for($customer)->create(['status' => OrderStatus::Pending, 'total' => 300_000, 'created_at' => '2026-12-10 12:00:00']);
 
         $this->actingAs($customer)
-            ->get(route('member.index'))
+            ->get('/dashboard')
+            ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->where('membership.currentTier.key', 'basic')
-                ->where('membership.nextTier.key', 'pro')
-                ->where('membership.progressPercent', 99));
+                ->component('Member/Index')
+                ->where('membership.monthLabel', 'Desember 2026')
+                ->where('membership.monthlySpend', fn ($value): bool => is_string($value) && str_contains($value, '100.000'))
+                ->where('membership.lifetimeSpend', fn ($value): bool => is_string($value) && str_contains($value, '300.000')));
     }
 
-    public function test_customer_reaches_pro_at_exact_threshold(): void
+    /**
+     * Rank belum tampil di halaman (ditunda ke update berikutnya), tapi logika tier tetap diuji lewat service.
+     */
+    public function test_tier_thresholds_for_next_update(): void
     {
-        $customer = User::factory()->create();
-        Order::factory()->for($customer)->create(['status' => OrderStatus::Success, 'total' => 500_000]);
+        $membership = app(MembershipService::class);
 
-        $this->actingAs($customer)
-            ->get(route('member.index'))
-            ->assertInertia(fn (Assert $page) => $page
-                ->where('membership.currentTier.key', 'pro')
-                ->where('membership.nextTier.key', 'elite')
-                ->where('membership.progressPercent', 0));
-    }
+        $this->assertSame('basic', $membership->currentTier(499_999)['key']);
+        $this->assertSame('pro', $membership->nextTier(499_999)['key']);
+        $this->assertSame(99, $membership->progressPercent(499_999));
 
-    public function test_elite_is_the_highest_tier(): void
-    {
-        $customer = User::factory()->create();
-        Order::factory()->for($customer)->create(['status' => OrderStatus::Success, 'total' => 2_000_000]);
+        $this->assertSame('pro', $membership->currentTier(500_000)['key']);
+        $this->assertSame(0, $membership->progressPercent(500_000));
+        $this->assertSame(20, $membership->progressPercent(800_000));
+        $this->assertSame(1_200_000, $membership->remainingToNext(800_000));
 
-        $this->actingAs($customer)
-            ->get(route('member.index'))
-            ->assertInertia(fn (Assert $page) => $page
-                ->where('membership.currentTier.key', 'elite')
-                ->where('membership.nextTier', null)
-                ->where('membership.progressPercent', 100)
-                ->where('membership.remainingToNext', null));
+        $this->assertSame('elite', $membership->currentTier(2_000_000)['key']);
+        $this->assertNull($membership->nextTier(2_000_000));
+        $this->assertSame(100, $membership->progressPercent(2_000_000));
+        $this->assertNull($membership->remainingToNext(2_000_000));
     }
 
     public function test_customer_only_sees_own_orders_with_explicit_props(): void
@@ -120,6 +113,7 @@ class MembershipPageTest extends TestCase
                 ->where('recentOrders.0.invoice', $ownOrder->invoice)
                 ->where('recentOrders.0.productName', '86 Diamonds')
                 ->where('recentOrders.0.url', route('invoice.show', $ownOrder))
+                ->has('recentOrders.0.gameThumbnailUrl')
                 ->missing('recentOrders.0.supplier_reference')
                 ->missing('recentOrders.0.supplier_message'));
 

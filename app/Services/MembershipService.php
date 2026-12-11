@@ -23,6 +23,17 @@ class MembershipService
     }
 
     /**
+     * Total order sukses yang dibuat sejak tanggal 1 bulan berjalan (zona waktu aplikasi).
+     */
+    public function monthlySpend(User $user): int
+    {
+        return (int) $user->orders()
+            ->where('status', OrderStatus::Success)
+            ->where('created_at', '>=', now()->startOfMonth())
+            ->sum('total');
+    }
+
+    /**
      * @return array{key: string, label: string, min_spend: int, accent: string, benefits: array<int, string>}
      */
     public function currentTier(int $spend): array

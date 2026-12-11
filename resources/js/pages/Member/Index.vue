@@ -1,149 +1,128 @@
 <script setup>
-import { Head, Link } from '@inertiajs/vue3';
+import { Head, Link, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
 import { route } from 'ziggy-js';
 import StatusBadge from '../../components/StatusBadge.vue';
-import BaseBadge from '../../components/ui/BaseBadge.vue';
 import BaseButton from '../../components/ui/BaseButton.vue';
-import BaseCard from '../../components/ui/BaseCard.vue';
 import EmptyState from '../../components/ui/EmptyState.vue';
 import AppLayout from '../../layouts/AppLayout.vue';
 
-const { tiers, membership = null, recentOrders } = defineProps({
-    tiers: { type: Array, required: true },
-    membership: { type: Object, default: null },
+const { membership, recentOrders } = defineProps({
+    membership: { type: Object, required: true },
     recentOrders: { type: Array, required: true },
 });
 
-const accentBar = {
-    neutral: 'bg-muted',
-    brand: 'bg-brand',
-    warning: 'bg-warning',
-};
+const page = usePage();
+const user = computed(() => page.props.auth?.user ?? { name: '', email: '' });
+const firstName = computed(() => user.value.name.trim().split(/\s+/)[0] ?? '');
+const initial = computed(() => user.value.name.trim().charAt(0).toUpperCase() || '?');
+const catalogUrl = `${route('home')}#katalog`;
 
-function tierBadge(tier) {
-    if (tier.isCurrent) {
-        return { variant: 'brand', label: 'Level kamu' };
-    }
-
-    if (tier.achieved) {
-        return { variant: 'success', label: 'Tercapai' };
-    }
-
-    return { variant: 'neutral', label: 'Terkunci' };
-}
+/** `icon` = path `d` heroicons outline 24px. */
+const stats = computed(() => [
+    {
+        label: 'Belanja bulan ini',
+        value: membership.monthlySpend,
+        hint: membership.monthLabel,
+        highlight: true,
+        icon: 'M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5',
+    },
+    {
+        label: 'Total belanja',
+        value: membership.lifetimeSpend,
+        hint: 'Semua transaksi sukses',
+        icon: 'M21 12a2.25 2.25 0 0 0-2.25-2.25H15a3 3 0 1 1-6 0H5.25A2.25 2.25 0 0 0 3 12m18 0v6a2.25 2.25 0 0 1-2.25 2.25H5.25A2.25 2.25 0 0 1 3 18v-6m18 0V9M3 12V9m18 0a2.25 2.25 0 0 0-2.25-2.25H5.25A2.25 2.25 0 0 0 3 9m18 0V6a2.25 2.25 0 0 0-2.25-2.25H5.25A2.25 2.25 0 0 0 3 6v3',
+    },
+    {
+        label: 'Transaksi sukses',
+        value: membership.successOrders,
+        hint: 'Pesanan selesai',
+        icon: 'M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',
+    },
+    {
+        label: 'Anggota sejak',
+        value: membership.memberSince ?? '-',
+        hint: 'Tanggal daftar akun',
+        icon: 'M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z',
+    },
+]);
 </script>
 
 <template>
-    <Head title="Membership" />
+    <Head title="Dashboard" />
 
     <AppLayout>
-        <div class="mx-auto max-w-5xl">
-            <div class="border-b border-border pb-6">
-                <p class="flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.22em] text-brand-highlight">
-                    <span class="h-px w-6 bg-brand" aria-hidden="true"></span>
-                    Program pelanggan
-                </p>
-                <h1 class="mt-3 font-display text-2xl font-bold tracking-tight sm:text-3xl">Membership</h1>
-                <p class="mt-1.5 max-w-2xl text-sm leading-relaxed text-muted">
-                    Setiap transaksi sukses menambah total belanja dan menaikkan levelmu. Level berlaku otomatis tanpa perlu klaim.
-                </p>
-            </div>
+        <div class="mx-auto flex max-w-5xl flex-col gap-6">
+            <section
+                class="stagger animate-enter relative overflow-hidden rounded-lg border border-border bg-surface"
+                style="--i: 0"
+                aria-labelledby="dashboard-title"
+            >
+                <div class="bg-tech-grid pointer-events-none absolute inset-0 opacity-60" aria-hidden="true"></div>
+                <div class="pointer-events-none absolute -top-24 -right-16 size-72 rounded-full bg-brand/25 blur-3xl" aria-hidden="true"></div>
+                <span class="absolute inset-x-0 top-0 h-px bg-linear-to-r from-brand via-brand-highlight to-transparent" aria-hidden="true"></span>
 
-            <BaseCard v-if="membership" variant="accent" padding="lg" class="mt-6">
-                <div class="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
-                    <div>
-                        <p class="font-mono text-[10px] uppercase tracking-[0.18em] text-brand-highlight">Level kamu</p>
-                        <p class="mt-2 font-display text-3xl font-bold tracking-tight text-text">{{ membership.currentTier.label }}</p>
-                        <p class="mt-1 text-sm text-muted">
-                            Total belanja sukses
-                            <span class="font-mono font-semibold text-text">{{ membership.lifetimeSpend }}</span>
-                        </p>
+                <div class="relative flex flex-col gap-6 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
+                    <div class="flex min-w-0 items-center gap-4 sm:gap-5">
+                        <div
+                            class="grid size-16 shrink-0 place-items-center rounded-full border-2 border-brand/70 bg-surface-raised font-display text-2xl font-bold text-text shadow-[0_0_28px_rgba(232,23,74,0.35)] sm:size-20 sm:text-3xl"
+                            aria-hidden="true"
+                        >
+                            {{ initial }}
+                        </div>
+                        <div class="min-w-0">
+                            <p class="flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.22em] text-brand-highlight">
+                                <span class="h-px w-6 bg-brand" aria-hidden="true"></span>
+                                Dashboard
+                            </p>
+                            <h1 id="dashboard-title" class="mt-2 truncate font-display text-2xl font-bold tracking-tight text-text sm:text-3xl">
+                                Halo, {{ firstName }}
+                            </h1>
+                            <p class="mt-1 truncate text-sm text-muted">{{ user.email }}</p>
+                        </div>
                     </div>
 
-                    <dl class="grid grid-cols-2 gap-4 sm:text-right">
-                        <div>
-                            <dt class="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">Transaksi sukses</dt>
-                            <dd class="mt-1 font-display text-lg font-bold text-text">{{ membership.successOrders }}</dd>
-                        </div>
-                        <div>
-                            <dt class="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">Anggota sejak</dt>
-                            <dd class="mt-1 font-display text-lg font-bold text-text">{{ membership.memberSince ?? '-' }}</dd>
-                        </div>
-                    </dl>
-                </div>
-
-                <div class="mt-6 border-t border-border pt-5">
-                    <template v-if="membership.nextTier">
-                        <div class="flex items-center justify-between gap-3 font-mono text-[11px] uppercase tracking-[0.12em]">
-                            <span class="text-muted">Progres ke {{ membership.nextTier.label }}</span>
-                            <span class="text-text">{{ membership.progressPercent }}%</span>
-                        </div>
-                        <div
-                            class="mt-2 h-2 overflow-hidden rounded-full bg-ground"
-                            role="progressbar"
-                            :aria-valuenow="membership.progressPercent"
-                            aria-valuemin="0"
-                            aria-valuemax="100"
-                            :aria-label="`Progres menuju ${membership.nextTier.label}`"
-                        >
-                            <div class="h-full rounded-full bg-brand transition-[width] duration-300" :style="{ width: `${membership.progressPercent}%` }"></div>
-                        </div>
-                        <p class="mt-2 text-xs leading-relaxed text-muted">
-                            Belanja <span class="font-mono font-semibold text-text">{{ membership.remainingToNext }}</span> lagi untuk naik ke
-                            {{ membership.nextTier.label }}.
-                        </p>
-                    </template>
-                    <p v-else class="text-sm text-muted">Kamu sudah berada di level tertinggi. Terima kasih sudah top up.</p>
-                </div>
-            </BaseCard>
-
-            <BaseCard v-else variant="accent" padding="lg" class="mt-6">
-                <p class="font-mono text-[10px] uppercase tracking-[0.18em] text-brand-highlight">Gabung membership</p>
-                <h2 class="mt-2 font-display text-2xl font-bold tracking-tight text-text">Setiap top up sukses menaikkan levelmu.</h2>
-                <p class="mt-2 max-w-2xl text-sm leading-relaxed text-muted">
-                    Masuk atau daftar untuk melihat level, progress, dan riwayat transaksi yang dihitung ke membership.
-                </p>
-                <div class="mt-5 flex flex-col gap-2 sm:flex-row">
-                    <BaseButton :href="route('register')" size="lg">Daftar akun</BaseButton>
-                    <BaseButton :href="route('login')" variant="secondary" size="lg">Masuk</BaseButton>
-                </div>
-            </BaseCard>
-
-            <section class="mt-10" aria-labelledby="tier-title">
-                <div class="flex flex-wrap items-end justify-between gap-2">
-                    <h2 id="tier-title" class="font-display text-lg font-bold tracking-tight text-text">Tingkat membership</h2>
-                    <p class="font-mono text-[11px] uppercase tracking-[0.12em] text-muted">{{ tiers.length }} level</p>
-                </div>
-
-                <div class="mt-4 grid gap-4 sm:grid-cols-3">
-                    <BaseCard
-                        v-for="tier in tiers"
-                        :key="tier.key"
-                        as="article"
-                        :variant="tier.isCurrent ? 'accent' : 'default'"
-                        padding="lg"
-                        class="flex flex-col"
-                    >
-                        <div class="flex items-center justify-between gap-3">
-                            <span class="h-1 w-10 rounded-full" :class="accentBar[tier.accent] ?? accentBar.neutral" aria-hidden="true"></span>
-                            <BaseBadge :variant="tierBadge(tier).variant">{{ tierBadge(tier).label }}</BaseBadge>
-                        </div>
-                        <h3 class="mt-4 font-display text-xl font-bold tracking-tight text-text">{{ tier.label }}</h3>
-                        <p class="mt-1 font-mono text-[11px] uppercase tracking-[0.12em] text-muted">Mulai {{ tier.minSpend }}</p>
-
-                        <ul class="mt-4 flex flex-col gap-2 text-sm leading-relaxed text-muted">
-                            <li v-for="benefit in tier.benefits" :key="benefit" class="flex gap-2">
-                                <svg class="mt-0.5 size-4 shrink-0 text-brand-highlight" aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
-                                </svg>
-                                {{ benefit }}
-                            </li>
-                        </ul>
-                    </BaseCard>
+                    <div class="flex shrink-0 flex-col gap-2 sm:flex-row">
+                        <BaseButton :href="catalogUrl">Top up sekarang</BaseButton>
+                        <BaseButton :href="route('cek-pesanan')" variant="secondary">Cek pesanan</BaseButton>
+                    </div>
                 </div>
             </section>
 
-            <section v-if="membership" class="mt-10" aria-labelledby="recent-title">
+            <section aria-label="Ringkasan belanja">
+                <dl class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+                    <div
+                        v-for="(stat, index) in stats"
+                        :key="stat.label"
+                        class="stagger animate-enter lift relative flex flex-col overflow-hidden rounded-lg border bg-surface p-4 sm:p-5"
+                        :class="stat.highlight ? 'border-brand/50' : 'border-border hover:border-brand/30'"
+                        :style="{ '--i': index + 1 }"
+                    >
+                        <div v-if="stat.highlight" class="bg-brand-hatch pointer-events-none absolute inset-0 opacity-50" aria-hidden="true"></div>
+                        <div class="relative flex items-center justify-between gap-2">
+                            <dt class="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">{{ stat.label }}</dt>
+                            <span
+                                class="grid size-8 shrink-0 place-items-center rounded-md"
+                                :class="stat.highlight ? 'bg-brand text-text' : 'bg-surface-raised text-brand-highlight'"
+                                aria-hidden="true"
+                            >
+                                <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" :d="stat.icon" />
+                                </svg>
+                            </span>
+                        </div>
+                        <dd
+                            class="relative mt-4 font-display text-xl font-bold tracking-tight text-text sm:text-2xl"
+                            :class="{ 'text-glow-brand': stat.highlight }"
+                        >
+                            {{ stat.value }}
+                        </dd>
+                        <dd class="relative mt-1 text-xs text-muted">{{ stat.hint }}</dd>
+                    </div>
+                </dl>
+            </section>
+
+            <section class="stagger animate-enter mt-4" style="--i: 5" aria-labelledby="recent-title">
                 <div class="flex flex-wrap items-end justify-between gap-2">
                     <h2 id="recent-title" class="font-display text-lg font-bold tracking-tight text-text">Pesanan terbaru</h2>
                     <Link
@@ -154,68 +133,62 @@ function tierBadge(tier) {
                     </Link>
                 </div>
 
-                <BaseCard v-if="recentOrders.length" padding="lg" class="mt-4">
-                    <div class="flex flex-col">
-                        <div
-                            v-for="order in recentOrders"
-                            :key="order.invoice"
-                            class="flex flex-col gap-3 border-b border-border py-4 first:pt-0 last:border-b-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
+                <ul v-if="recentOrders.length" class="mt-4 divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface">
+                    <li v-for="order in recentOrders" :key="order.invoice">
+                        <Link
+                            :href="order.url"
+                            class="focus-ring group flex items-center gap-4 px-4 py-4 transition-colors hover:bg-surface-raised sm:px-5"
                         >
-                            <div class="min-w-0">
-                                <div class="flex flex-wrap items-center gap-2">
-                                    <span class="font-mono text-xs font-bold tracking-wider text-text">{{ order.invoice }}</span>
-                                    <StatusBadge :status="order.status" />
-                                </div>
-                                <p class="mt-1.5 font-display text-sm font-semibold text-text">
+                            <div class="size-12 shrink-0 overflow-hidden rounded-md border border-border bg-surface-raised">
+                                <img
+                                    v-if="order.gameThumbnailUrl"
+                                    :src="order.gameThumbnailUrl"
+                                    :alt="order.gameName ?? ''"
+                                    loading="lazy"
+                                    decoding="async"
+                                    class="size-full object-cover"
+                                />
+                                <span v-else class="grid size-full place-items-center font-display text-base font-bold text-muted" aria-hidden="true">
+                                    {{ (order.gameName ?? order.productName).charAt(0) }}
+                                </span>
+                            </div>
+
+                            <div class="min-w-0 flex-1">
+                                <p class="truncate font-display text-sm font-semibold text-text">
                                     {{ order.gameName ? `${order.gameName} — ` : '' }}{{ order.productName }}
                                 </p>
-                                <p v-if="order.createdAt" class="mt-0.5 font-mono text-[11px] text-muted">{{ order.createdAt }}</p>
+                                <p class="mt-1 flex flex-wrap items-center gap-x-2 font-mono text-[11px] text-muted">
+                                    <span class="tracking-wider">{{ order.invoice }}</span>
+                                    <template v-if="order.createdAt">
+                                        <span aria-hidden="true">·</span>
+                                        <span>{{ order.createdAt }}</span>
+                                    </template>
+                                </p>
                             </div>
 
-                            <div class="flex items-center justify-between gap-3 sm:justify-end">
+                            <div class="flex shrink-0 flex-col items-end gap-1.5">
                                 <p class="font-mono text-sm font-bold text-price">{{ order.total }}</p>
-                                <Link
-                                    :href="order.url"
-                                    :aria-label="`Lihat invoice ${order.invoice}`"
-                                    class="focus-ring inline-flex items-center gap-1.5 rounded-md border border-border bg-surface-raised px-3.5 py-2 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-text transition-colors hover:border-brand/60 hover:text-brand-highlight"
-                                >
-                                    Lihat invoice
-                                    <svg class="size-3.5" aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12l-7.5 7.5M21 12H3" />
-                                    </svg>
-                                </Link>
+                                <StatusBadge :status="order.status" />
                             </div>
-                        </div>
-                    </div>
-                </BaseCard>
 
-                <EmptyState
-                    v-else
-                    class="mt-4"
-                    title="Belum ada pesanan"
-                    description="Transaksi sukses pertamamu akan langsung menambah total belanja dan progress membership."
-                >
-                    <BaseButton :href="`${route('home')}#katalog`">Mulai top up</BaseButton>
+                            <svg
+                                class="hidden size-4 shrink-0 text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-brand-highlight sm:block"
+                                aria-hidden="true"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                                stroke-width="2"
+                                stroke="currentColor"
+                            >
+                                <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
+                            </svg>
+                        </Link>
+                    </li>
+                </ul>
+
+                <EmptyState v-else class="mt-4" title="Belum ada pesanan" description="Pesanan pertamamu akan tampil di sini.">
+                    <BaseButton :href="catalogUrl">Mulai top up</BaseButton>
                 </EmptyState>
             </section>
-
-            <BaseCard padding="lg" class="mt-10">
-                <h2 class="font-display text-lg font-bold tracking-tight text-text">Cara kerja membership</h2>
-                <ol class="mt-4 grid gap-4 text-sm leading-relaxed text-muted sm:grid-cols-3">
-                    <li>
-                        <span class="font-mono text-[11px] font-semibold text-brand-highlight">01</span>
-                        <p class="mt-1">Hanya transaksi berstatus <span class="text-text">sukses</span> yang dihitung ke total belanja.</p>
-                    </li>
-                    <li>
-                        <span class="font-mono text-[11px] font-semibold text-brand-highlight">02</span>
-                        <p class="mt-1">Level naik otomatis saat total belanja melewati ambang tier berikutnya.</p>
-                    </li>
-                    <li>
-                        <span class="font-mono text-[11px] font-semibold text-brand-highlight">03</span>
-                        <p class="mt-1">Level membership tidak mengubah harga produk. Harga tetap dihitung di server saat checkout.</p>
-                    </li>
-                </ol>
-            </BaseCard>
         </div>
     </AppLayout>
 </template>

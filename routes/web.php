@@ -42,6 +42,7 @@ Route::middleware('guest')->controller(CustomerAuthController::class)->group(fun
 });
 
 Route::middleware('auth')->group(function () {
+    Route::get('/dashboard', MemberController::class)->name('member.index');
     Route::get('/orders', OrderHistoryController::class)->name('orders.index');
     Route::post('/logout', [CustomerAuthController::class, 'logout'])->name('logout');
 });
