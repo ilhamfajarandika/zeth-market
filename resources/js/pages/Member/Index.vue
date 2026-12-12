@@ -3,6 +3,7 @@ import { Head, Link, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import { route } from 'ziggy-js';
 import StatusBadge from '../../components/StatusBadge.vue';
+import UserAvatar from '../../components/UserAvatar.vue';
 import BaseButton from '../../components/ui/BaseButton.vue';
 import EmptyState from '../../components/ui/EmptyState.vue';
 import AppLayout from '../../layouts/AppLayout.vue';
@@ -15,7 +16,6 @@ const { membership, recentOrders } = defineProps({
 const page = usePage();
 const user = computed(() => page.props.auth?.user ?? { name: '', email: '' });
 const firstName = computed(() => user.value.name.trim().split(/\s+/)[0] ?? '');
-const initial = computed(() => user.value.name.trim().charAt(0).toUpperCase() || '?');
 const catalogUrl = `${route('home')}#katalog`;
 
 /** `icon` = path `d` heroicons outline 24px. */
@@ -65,10 +65,10 @@ const stats = computed(() => [
                 <div class="relative flex flex-col gap-6 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
                     <div class="flex min-w-0 items-center gap-4 sm:gap-5">
                         <div
-                            class="grid size-16 shrink-0 place-items-center rounded-full border-2 border-brand/70 bg-surface-raised font-display text-2xl font-bold text-text shadow-[0_0_28px_rgba(232,23,74,0.35)] sm:size-20 sm:text-3xl"
+                            class="grid size-16 shrink-0 place-items-center overflow-hidden rounded-full border-2 border-brand/70 bg-surface-raised font-display text-2xl font-bold text-text shadow-[0_0_28px_rgba(232,23,74,0.35)] sm:size-20 sm:text-3xl"
                             aria-hidden="true"
                         >
-                            {{ initial }}
+                            <UserAvatar :src="user.avatarUrl" :name="user.name" />
                         </div>
                         <div class="min-w-0">
                             <p class="flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.22em] text-brand-highlight">

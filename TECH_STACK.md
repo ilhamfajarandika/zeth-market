@@ -31,6 +31,7 @@ Sumber resmi versi stack: [`docs/PROJECT_SPEC.md`](docs/PROJECT_SPEC.md) §11.
 | Cache & Queue   | Redis (production), database driver (dev)         | —      | Callback payment, order ke supplier, retry.                     |
 | Supplier top up | **Melo H2H API**                                  | v1     | Menggantikan Digiflazz (2026-11-12).                            |
 | Payment gateway | **Duitku** (API langsung, tanpa SDK)              | —      | Dipilih PO 2026-11-14, menggantikan Tripay.                     |
+| Login sosial    | Google OAuth (`laravel/socialite`)                | 5.x    | Login pelanggan, disetujui PO 2026-12-09.                       |
 | Notifikasi      | Email (mailer Laravel)                            | —      | [TBD]. WhatsApp gateway (Fonnte/Wablas) butuh persetujuan PO.   |
 | Testing         | PHPUnit + Postman CLI                             | —      | Feature test + uji callback API.                                |
 | Code style      | Laravel Pint                                      | —      | `vendor/bin/pint --dirty --format agent`.                       |

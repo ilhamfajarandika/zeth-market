@@ -9,12 +9,13 @@ use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'whatsapp', 'password', 'role'])]
+#[Fillable(['name', 'email', 'google_id', 'avatar_url', 'whatsapp', 'password', 'role'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements FilamentUser
 {
@@ -33,6 +34,24 @@ class User extends Authenticatable implements FilamentUser
             'password' => 'hashed',
             'role' => UserRole::class,
         ];
+    }
+
+    /**
+     * Satu nomor = satu bentuk tersimpan: spasi/strip dibuang, awalan +62/62 jadi 0 (0812…).
+     */
+    public static function normalizeWhatsapp(string $number): string
+    {
+        return preg_replace('/^(\+62|62)/', '0', preg_replace('/[\s\-]/', '', $number));
+    }
+
+    /**
+     * @return Attribute<string|null, string|null>
+     */
+    protected function whatsapp(): Attribute
+    {
+        return Attribute::make(
+            set: fn (?string $value): ?string => $value === null ? null : static::normalizeWhatsapp($value),
+        );
     }
 
     /**

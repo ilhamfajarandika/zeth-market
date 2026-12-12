@@ -58,10 +58,12 @@ Route pelanggan (login, register, riwayat), checkout, dan cek status order: ⏳ 
 | ------------------- | ---------------------------------------- |
 | `appName`           | Nama aplikasi (`config('app.name')`)     |
 | `logoUrl`           | URL logo (`public/images/logo.png`)      |
-| `auth.user`         | `{ name, email }` user login, atau `null` |
+| `auth.user`         | `{ name, email, avatarUrl }` user login, atau `null`. `avatarUrl` hanya terisi untuk akun Google, selain itu `null` (sejak 2026-12-09) |
 | `contacts`          | Kontak aktif urut `sort`: `{ type, typeLabel, label, url }` (footer, `ContactLinks.vue`) |
 
 Prop `links` dihapus 2026-11-28, diganti `route()` Ziggy.
+
+**Auth pelanggan (2026-12-09):** form login tetap `email` + `password` ke `login.store`. Form `register.store`: `name`, `email`, `whatsapp`, `password` wajib semua. Tombol Google = `<a href="route('login.google')">` (bukan Inertia `Link`), error-nya di `errors.google`. Halaman `Auth/RegisterGoogle` (props `name`, `email`, `avatarUrl`) POST `whatsapp` ke `register.google.store`.
 
 **Props per halaman** (`StorefrontController`):
 

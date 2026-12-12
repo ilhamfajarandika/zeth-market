@@ -2,10 +2,10 @@
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { computed, useTemplateRef } from 'vue';
 import { route } from 'ziggy-js';
+import UserAvatar from './UserAvatar.vue';
 
 const page = usePage();
 const authUser = computed(() => page.props.auth?.user ?? null);
-const userInitial = computed(() => authUser.value?.name?.trim().charAt(0).toUpperCase() || '?');
 const profileTrigger = useTemplateRef('profileTrigger');
 const profileMenu = useTemplateRef('profileMenu');
 
@@ -38,9 +38,9 @@ function placeProfileMenu(event) {
             type="button"
             popovertarget="profile-menu"
             :aria-label="`Menu akun ${authUser.name}`"
-            class="focus-ring grid size-9 cursor-pointer place-items-center rounded-full border border-border bg-surface-raised font-mono text-sm font-semibold text-text transition-colors hover:border-brand"
+            class="focus-ring grid size-9 cursor-pointer place-items-center overflow-hidden rounded-full border border-border bg-surface-raised font-mono text-sm font-semibold text-text transition-colors hover:border-brand"
         >
-            {{ userInitial }}
+            <UserAvatar :src="authUser.avatarUrl" :name="authUser.name" />
         </button>
         <!-- Popover langsung setelah trigger: light-dismiss, Esc, dan kembalinya fokus ditangani browser. -->
         <div

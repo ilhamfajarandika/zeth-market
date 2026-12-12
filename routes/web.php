@@ -39,6 +39,12 @@ Route::middleware('guest')->controller(CustomerAuthController::class)->group(fun
     Route::post('/login', 'login')->middleware('throttle:5,1')->name('login.store');
     Route::get('/register', 'showRegister')->name('register');
     Route::post('/register', 'register')->middleware('throttle:5,1')->name('register.store');
+
+    Route::get('/auth/google', 'redirectToGoogle')->middleware('throttle:10,1')->name('login.google');
+    Route::get('/auth/google/callback', 'handleGoogleCallback')->middleware('throttle:10,1')->name('login.google.callback');
+    // Akun baru dari Google wajib mengisi WhatsApp di sini sebelum akun dibuat.
+    Route::get('/register/google', 'showGoogleRegister')->name('register.google');
+    Route::post('/register/google', 'registerGoogle')->middleware('throttle:5,1')->name('register.google.store');
 });
 
 Route::middleware('auth')->group(function () {

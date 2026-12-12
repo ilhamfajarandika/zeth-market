@@ -12,10 +12,15 @@
 | Login/registrasi pelanggan, terpisah dari admin   | ⏳                 |
 | Rate limit login & registrasi pelanggan           | ⏳                 |
 | Session di-regenerate setelah login               | ⏳ (1)             |
+| Login Google pelanggan: email Google wajib `email_verified`, akun admin ditolak (3) | ✅ |
+| Akun Google baru dibuat setelah WA diisi; identitas diambil dari session, bukan input | ✅ |
+| Akun form hanya masuk dengan password, akun Google hanya dengan Google; tanpa penyambungan otomatis (4) | ✅ |
 | Akun admin contoh hanya untuk lokal               | ⚠️ saat deploy (2) |
 
 1. Perilaku bawaan Laravel auth.
 2. `admin@example.com / password` wajib diganti/dihapus di production.
+3. Guard `web` dipakai bersama Filament, jadi login Google akun admin = akses panel tanpa password. `CustomerAuthController::handleGoogleCallback()` menolaknya. Email Google wajib `email_verified === true`. `GOOGLE_CLIENT_SECRET` hanya di `.env`.
+4. Keputusan PO 2026-12-09: cara masuk mengikuti cara daftar. `handleGoogleCallback()` hanya mencari user lewat `google_id`; email yang sudah terdaftar lewat form ditolak ("Email ini terdaftar dengan password…") dan tidak disambungkan. `login()` menolak email milik akun Google ("Akun ini terdaftar dengan Google…"). Dengan begitu akun yang didaftarkan orang lain lebih dulu dengan email korban tidak pernah tersambung ke Google korban, dan tidak ada password yang perlu dicabut. Sisa risiko: email/nomor WA bisa "diduduki" lebih dulu (form tanpa verifikasi email, tanpa OTP WA), sehingga pemilik asli tidak bisa memakainya untuk daftar; pesan penolakan juga memberi tahu apakah sebuah email terdaftar (sama seperti pesan `email.unique` di registrasi).
 - Cast `hashed` ada di `app/Models/User.php`.
 
 ## 2. Otorisasi & Role

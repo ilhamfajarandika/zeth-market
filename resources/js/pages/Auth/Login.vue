@@ -1,6 +1,7 @@
 <script setup>
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { route } from 'ziggy-js';
+import GoogleSignInButton from '../../components/GoogleSignInButton.vue';
 import BaseButton from '../../components/ui/BaseButton.vue';
 import BaseCard from '../../components/ui/BaseCard.vue';
 import BaseCheckbox from '../../components/ui/BaseCheckbox.vue';
@@ -35,7 +36,9 @@ function submit() {
                     Masuk untuk melihat riwayat transaksi. Login bersifat opsional — kamu tetap bisa checkout sebagai guest.
                 </p>
 
-                <form class="mt-6 flex flex-col gap-4" @submit.prevent="submit">
+                <GoogleSignInButton />
+
+                <form class="mt-4 flex flex-col gap-4" @submit.prevent="submit">
                     <BaseInput
                         v-model="form.email"
                         label="Email"
