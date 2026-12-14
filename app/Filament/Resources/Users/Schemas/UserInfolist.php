@@ -23,6 +23,18 @@ class UserInfolist
                 TextEntry::make('orders_count')
                     ->label('Jumlah pesanan')
                     ->state(fn (User $record): int => $record->orders()->count()),
+                TextEntry::make('spent_today')
+                    ->label('Belanja hari ini')
+                    ->money('IDR', locale: 'id', decimalPlaces: 0)
+                    ->default(0),
+                TextEntry::make('spent_month')
+                    ->label('Belanja bulan ini')
+                    ->money('IDR', locale: 'id', decimalPlaces: 0)
+                    ->default(0),
+                TextEntry::make('spent_year')
+                    ->label('Belanja tahun ini')
+                    ->money('IDR', locale: 'id', decimalPlaces: 0)
+                    ->default(0),
                 TextEntry::make('created_at')
                     ->label('Terdaftar')
                     ->dateTime(),

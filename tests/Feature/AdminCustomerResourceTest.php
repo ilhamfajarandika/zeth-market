@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\OrderStatus;
 use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Filament\Resources\Users\Pages\ViewUser;
 use App\Models\Order;
@@ -48,6 +49,40 @@ class AdminCustomerResourceTest extends TestCase
             ->assertTableColumnStateSet('orders_count', 2, $budi);
     }
 
+    public function test_list_and_detail_show_daily_monthly_and_yearly_spending(): void
+    {
+        $this->travelTo('2026-12-15 10:00:00');
+        $this->actingAs(User::factory()->admin()->create());
+        $budi = User::factory()->create(['role' => 'member']);
+        $sari = User::factory()->create(['role' => 'member']);
+
+        $this->spend($budi, 5000, '2026-12-15 08:00:00');
+        $this->spend($budi, 7000, '2026-12-02 08:00:00');
+        $this->spend($budi, 11000, '2026-03-01 08:00:00');
+        $this->spend($budi, 99000, '2025-12-31 23:59:59');
+        $this->spend($budi, 50000, '2026-12-15 09:00:00', OrderStatus::Failed);
+        $this->spend($sari, 3000, '2026-12-15 09:00:00');
+
+        Livewire::test(ListUsers::class)
+            ->assertTableColumnStateSet('spent_today', 5000, $budi)
+            ->assertTableColumnStateSet('spent_month', 12000, $budi)
+            ->assertTableColumnStateSet('spent_year', 23000, $budi)
+            ->sortTable('spent_year', 'desc')
+            ->assertCanSeeTableRecords([$budi, $sari], inOrder: true);
+
+        Livewire::test(ViewUser::class, ['record' => $budi->getKey()])->assertSee('23.000');
+        Livewire::test(ViewUser::class, ['record' => $sari->getKey()])->assertSee('3.000');
+    }
+
+    public function test_customer_without_orders_shows_zero_spending(): void
+    {
+        $this->actingAs(User::factory()->admin()->create());
+        $customer = User::factory()->create(['role' => 'member']);
+
+        Livewire::test(ListUsers::class)
+            ->assertTableColumnStateSet('spent_year', 0, $customer);
+    }
+
     public function test_customer_detail_shows_payment_method_and_fee_per_order(): void
     {
         $this->actingAs(User::factory()->admin()->create());
@@ -74,5 +109,15 @@ class AdminCustomerResourceTest extends TestCase
         Livewire::test(ViewUser::class, ['record' => $customer->getKey()])
             ->assertSee($customer->email)
             ->assertDontSee($customer->password);
+    }
+
+    private function spend(User $user, int $total, string $createdAt, OrderStatus $status = OrderStatus::Success): void
+    {
+        Order::factory()->create([
+            'user_id' => $user->id,
+            'status' => $status,
+            'total' => $total,
+            'created_at' => $createdAt,
+        ]);
     }
 }

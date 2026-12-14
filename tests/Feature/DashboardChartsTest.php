@@ -7,6 +7,7 @@ use App\Filament\Pages\Dashboard;
 use App\Filament\Widgets\OrderOutcomeChart;
 use App\Filament\Widgets\PaymentMethodChart;
 use App\Filament\Widgets\RevenueTrendChart;
+use App\Filament\Widgets\SpendingOverview;
 use App\Filament\Widgets\TopGamesChart;
 use App\Models\Game;
 use App\Models\Order;
@@ -14,6 +15,7 @@ use App\Models\Product;
 use App\Models\User;
 use Filament\Widgets\ChartWidget;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Number;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -42,6 +44,24 @@ class DashboardChartsTest extends TestCase
         $this->assertCount(7, $data['labels']);
         $this->assertSame('03/12', $data['labels'][0]);
         $this->assertSame([20000, 0, 0, 0, 0, 0, 15000], $data['datasets'][0]['data']);
+    }
+
+    public function test_spending_overview_sums_success_orders_since_start_of_day_month_and_year(): void
+    {
+        $this->order('2026-12-09 08:00:00', total: 5000);
+        $this->order('2026-12-01 00:00:00', total: 7000);
+        $this->order('2026-01-01 00:00:00', total: 11000);
+        $this->order('2025-12-31 23:59:59', total: 99000);
+        $this->order('2026-12-09 09:00:00', OrderStatus::Failed, total: 50000);
+
+        $stats = invade(new SpendingOverview)->getStats();
+        $rupiah = fn (int $amount): string => Number::currency($amount, 'IDR', 'id', precision: 0);
+
+        $this->assertSame($rupiah(5000), $stats[0]->getValue());
+        $this->assertSame('1 transaksi sukses', $stats[0]->getDescription());
+        $this->assertSame($rupiah(12000), $stats[1]->getValue());
+        $this->assertSame($rupiah(23000), $stats[2]->getValue());
+        $this->assertSame('3 transaksi sukses', $stats[2]->getDescription());
     }
 
     public function test_unknown_period_falls_back_to_default(): void

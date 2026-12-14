@@ -246,7 +246,8 @@ Akun game yang dijual, terpisah dari `products` (keputusan PO 2026-11-22, migrat
 | `value` | TEXT N     |            |
 
 - Diakses lewat `Setting::get()` dengan cache.
-- Isi yang dibutuhkan (nama situs, dll.): [TBD]. Kontak CS tidak di sini, tetapi di tabel `contacts`.
+- Key yang dipakai kode: `leaderboard_period` (`today`/`month`/`year`, default `month`) dan `leaderboard_limit` (`5`/`10`/`20`, default `10`), diatur lewat admin Pengaturan > Leaderboard.
+- Isi lain yang dibutuhkan (nama situs, dll.): [TBD]. Kontak CS tidak di sini, tetapi di tabel `contacts`.
 
 ### `contacts`
 

@@ -31,6 +31,21 @@ class UsersTable
                     ->label('Pesanan')
                     ->numeric()
                     ->sortable(),
+                TextColumn::make('spent_today')
+                    ->label('Belanja hari ini')
+                    ->money('IDR', locale: 'id', decimalPlaces: 0)
+                    ->default(0)
+                    ->sortable(),
+                TextColumn::make('spent_month')
+                    ->label('Belanja bulan ini')
+                    ->money('IDR', locale: 'id', decimalPlaces: 0)
+                    ->default(0)
+                    ->sortable(),
+                TextColumn::make('spent_year')
+                    ->label('Belanja tahun ini')
+                    ->money('IDR', locale: 'id', decimalPlaces: 0)
+                    ->default(0)
+                    ->sortable(),
                 TextColumn::make('created_at')
                     ->label('Terdaftar')
                     ->dateTime()
