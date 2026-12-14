@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\OrderStatus;
-use App\Jobs\SendTopupToMelo;
+use App\Jobs\SendTopupToSupplier;
 use App\Models\Order;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -26,7 +26,7 @@ class PaymentCallbackTest extends TestCase
             'services.duitku.api_key' => 'duitku-key',
         ]);
 
-        Bus::fake([SendTopupToMelo::class]);
+        Bus::fake([SendTopupToSupplier::class]);
         $this->admin = User::factory()->admin()->create();
     }
 
@@ -62,7 +62,7 @@ class PaymentCallbackTest extends TestCase
         $this->assertSame(OrderStatus::Paid, $order->status);
         $this->assertNotNull($order->paid_at);
         $this->assertSame('DREF123', $order->payment_reference);
-        Bus::assertDispatchedTimes(SendTopupToMelo::class, 1);
+        Bus::assertDispatchedTimes(SendTopupToSupplier::class, 1);
     }
 
     public function test_failed_callback_marks_order_failed(): void
@@ -72,7 +72,7 @@ class PaymentCallbackTest extends TestCase
         $this->sendCallback($order, '02')->assertOk();
 
         $this->assertSame(OrderStatus::Failed, $order->fresh()->status);
-        Bus::assertNotDispatched(SendTopupToMelo::class);
+        Bus::assertNotDispatched(SendTopupToSupplier::class);
     }
 
     public function test_redirect_only_process_code_keeps_order_pending(): void
@@ -82,7 +82,7 @@ class PaymentCallbackTest extends TestCase
         $this->sendCallback($order, '01')->assertOk();
 
         $this->assertSame(OrderStatus::Pending, $order->fresh()->status);
-        Bus::assertNotDispatched(SendTopupToMelo::class);
+        Bus::assertNotDispatched(SendTopupToSupplier::class);
     }
 
     public function test_amount_mismatch_keeps_order_pending_and_alerts_admin(): void
@@ -93,7 +93,7 @@ class PaymentCallbackTest extends TestCase
 
         $this->assertSame(OrderStatus::Pending, $order->fresh()->status);
         $this->assertSame('Nominal pembayaran tidak cocok', $this->admin->notifications()->sole()->data['title']);
-        Bus::assertNotDispatched(SendTopupToMelo::class);
+        Bus::assertNotDispatched(SendTopupToSupplier::class);
     }
 
     public function test_payment_after_expiry_keeps_order_expired_and_alerts_admin(): void
@@ -104,7 +104,7 @@ class PaymentCallbackTest extends TestCase
 
         $this->assertSame(OrderStatus::Expired, $order->fresh()->status);
         $this->assertSame('Pembayaran masuk untuk order yang sudah ditutup', $this->admin->notifications()->sole()->data['title']);
-        Bus::assertNotDispatched(SendTopupToMelo::class);
+        Bus::assertNotDispatched(SendTopupToSupplier::class);
     }
 
     public function test_duplicate_paid_callback_for_expired_order_keeps_order_expired(): void
@@ -115,6 +115,6 @@ class PaymentCallbackTest extends TestCase
         $this->sendCallback($order)->assertOk();
 
         $this->assertSame(OrderStatus::Expired, $order->fresh()->status);
-        Bus::assertNotDispatched(SendTopupToMelo::class);
+        Bus::assertNotDispatched(SendTopupToSupplier::class);
     }
 }

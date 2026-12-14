@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Log;
 
 /**
  * Terapkan status transaksi Melo ke order. Dipakai untuk webhook Melo dan untuk respons
- * topup()/status() dari SendTopupToMelo. Order final tidak pernah diubah (callback bisa datang berulang).
+ * topup()/status() dari SendTopupToSupplier. Order final tidak pernah diubah (callback bisa datang berulang).
  */
 class HandleSupplierCallback implements ShouldQueue
 {

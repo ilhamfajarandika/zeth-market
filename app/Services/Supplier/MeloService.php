@@ -122,7 +122,7 @@ class MeloService
     public function topup(Order $order): Response
     {
         return $this->createTransaction([
-            'sku_code' => $order->product->supplier_sku,
+            'sku_code' => $order->supplier_sku,
             'customer_target' => $order->target_user_id,
             'customer_target_zone' => $order->target_zone_id,
             'buyer_trx_id' => $order->invoice,

@@ -186,6 +186,7 @@ Katalog Melo per game hasil sync (`MeloCatalogService::syncProducts()`). Admin m
 | `payment_reference`                | VARCHAR N IDX   |                                      |
 | `payment_url`, `payment_code`      | TEXT N          | URL checkout / nomor VA / string QR  |
 | `paid_at`, `expired_at`            | TIMESTAMP N     |                                      |
+| `supplier`, `supplier_sku`         | VARCHAR N       | **Snapshot** supplier dan SKU saat order dibuat (5) |
 | `supplier_reference`               | VARCHAR N IDX   |                                      |
 | `supplier_status`                  | VARCHAR N       |                                      |
 | `supplier_message`                 | TEXT N          |                                      |
@@ -196,6 +197,7 @@ Katalog Melo per game hasil sync (`MeloCatalogService::syncProducts()`). Admin m
 2. `ON DELETE RESTRICT`: produk/game yang pernah dibeli tidak bisa dihapus.
 3. `total = price + fee` [ASUMSI].
 4. Daftar status ada di `BUSINESS_FLOW.md` §1.
+5. Migration `2026_12_14_164348` (**persetujuan PO untuk kolom baru belum tercatat**). Diisi dari `products.supplier` dan `products.supplier_sku` saat checkout, dan untuk order lama diisi dari produknya saat migration dijalankan. `supplier` menentukan adapter mana (`SupplierGateways`) yang memegang order untuk kirim ulang dan cek status, jadi order lama tetap kembali ke supplier aslinya walau produk dipindah. `supplier_sku` adalah SKU yang dikirim ke supplier; satu-satunya jalan mengubahnya adalah aksi admin "Kirim ulang ke supplier" dengan SKU pengganti (barang yang sama, order masih `paid`). Tidak ada di form edit pesanan.
 - Login opsional [FINAL], jadi `user_id` boleh kosong.
 - Riwayat transaksi pelanggan = `orders` dengan `user_id` miliknya. Tidak perlu tabel terpisah. [FINAL]
 

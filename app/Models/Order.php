@@ -15,7 +15,7 @@ use Illuminate\Support\Str;
     'target_user_id', 'target_zone_id', 'email', 'whatsapp',
     'price', 'fee', 'total', 'status',
     'payment_method', 'payment_reference', 'payment_url', 'payment_code', 'paid_at', 'expired_at',
-    'supplier_reference', 'supplier_status', 'supplier_message', 'serial_number', 'completed_at',
+    'supplier', 'supplier_sku', 'supplier_reference', 'supplier_status', 'supplier_message', 'serial_number', 'completed_at',
 ])]
 class Order extends Model
 {

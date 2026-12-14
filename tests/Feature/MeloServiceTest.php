@@ -69,6 +69,18 @@ class MeloServiceTest extends TestCase
         $this->assertArrayNotHasKey('X-Secret-Key', $log->request);
     }
 
+    public function test_topup_sends_the_sku_saved_on_the_order_even_if_the_product_sku_changes_later(): void
+    {
+        Http::fake([self::BASE_URL.'/transaction' => Http::response(['success' => true], 201)]);
+        $product = Product::factory()->create(['supplier_sku' => 'ML-OLD']);
+        $order = Order::factory()->for($product)->create();
+        $product->update(['supplier_sku' => 'ML-NEW']);
+
+        app(MeloService::class)->topup($order);
+
+        Http::assertSent(fn (Request $request): bool => $request['sku_code'] === 'ML-OLD');
+    }
+
     public function test_topup_omits_zone_when_order_has_none(): void
     {
         Http::fake([self::BASE_URL.'/transaction' => Http::response(['success' => true], 201)]);
