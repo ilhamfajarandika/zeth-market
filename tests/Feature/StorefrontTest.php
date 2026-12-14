@@ -178,15 +178,28 @@ class StorefrontTest extends TestCase
                 ->where('categories.0.games.0.url', route('game.show', $visible)));
     }
 
-    public function test_accounts_page_lists_every_account_unlike_the_home_preview_and_marks_sold_ones(): void
+    public function test_home_lists_the_five_newest_available_accounts_and_hides_sold_ones(): void
+    {
+        foreach (range(1, 6) as $number) {
+            GameAccount::factory()->create(['name' => "Akun {$number}", 'created_at' => now()->subDays($number)]);
+        }
+        GameAccount::factory()->sold()->create(['name' => 'Akun Terjual', 'created_at' => now()]);
+
+        $this->get(route('home'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('availableAccounts', 5)
+                ->where('availableAccounts.0.name', 'Akun 1')
+                ->where('availableAccounts.4.name', 'Akun 5')
+                ->where('availableAccounts.0.isSold', false)
+                ->missing('availableAccounts.5'));
+    }
+
+    public function test_accounts_page_lists_every_account_and_marks_sold_ones_last(): void
     {
         foreach (range(1, 10) as $number) {
             GameAccount::factory()->create(['name' => "Akun {$number}", 'price' => $number * 1000]);
         }
         GameAccount::factory()->sold()->create(['name' => 'Akun Terjual', 'price' => 500]);
-
-        $this->get(route('home'))
-            ->assertInertia(fn (Assert $page) => $page->has('availableAccounts', 8)->where('availableAccounts.7.isSold', false));
 
         $this->get(route('account.index'))
             ->assertOk()

@@ -36,13 +36,13 @@ class MeloServiceTest extends TestCase
         Http::fake([
             self::BASE_URL.'/transaction' => Http::response([
                 'success' => true,
-                'data' => ['id' => 'trx-1', 'buyer_trx_id' => 'INV1', 'status' => 'pending'],
+                'data' => ['id' => 'trx-1', 'buyer_trx_id' => 'ZTH1', 'status' => 'pending'],
             ], 201),
         ]);
 
         $product = Product::factory()->create(['supplier_sku' => 'ML-86']);
         $order = Order::factory()->for($product)->create([
-            'invoice' => 'INV1',
+            'invoice' => 'ZTH1',
             'target_user_id' => '12345678',
             'target_zone_id' => '2001',
             'price' => 20000,
@@ -58,13 +58,13 @@ class MeloServiceTest extends TestCase
                 'sku_code' => 'ML-86',
                 'customer_target' => '12345678',
                 'customer_target_zone' => '2001',
-                'buyer_trx_id' => 'INV1',
+                'buyer_trx_id' => 'ZTH1',
                 'max_price' => 20000,
                 'sandbox_mode' => true,
             ]);
 
         $log = ApiLog::where('provider', 'melo')->sole();
-        $this->assertSame('INV1', $log->reference);
+        $this->assertSame('ZTH1', $log->reference);
         $this->assertSame(201, $log->http_status);
         $this->assertArrayNotHasKey('X-Secret-Key', $log->request);
     }
@@ -95,16 +95,16 @@ class MeloServiceTest extends TestCase
     public function test_status_looks_up_transaction_by_reference(): void
     {
         Http::fake([
-            self::BASE_URL.'/transaction/INV1' => Http::response([
+            self::BASE_URL.'/transaction/ZTH1' => Http::response([
                 'success' => true,
-                'data' => ['buyer_trx_id' => 'INV1', 'status' => 'success', 'serial_number' => 'SN-1'],
+                'data' => ['buyer_trx_id' => 'ZTH1', 'status' => 'success', 'serial_number' => 'SN-1'],
             ]),
         ]);
 
-        $response = app(MeloService::class)->status('INV1');
+        $response = app(MeloService::class)->status('ZTH1');
 
         $this->assertSame('success', $response->json('data.status'));
-        $this->assertSame('INV1', ApiLog::where('provider', 'melo')->sole()->reference);
+        $this->assertSame('ZTH1', ApiLog::where('provider', 'melo')->sole()->reference);
     }
 
     public function test_profile_and_balance_use_credentials_headers(): void
@@ -209,7 +209,7 @@ class MeloServiceTest extends TestCase
         app(MeloService::class)->createTransaction([
             'sku_code' => 'ML-1',
             'customer_target' => '1',
-            'buyer_trx_id' => 'INV9',
+            'buyer_trx_id' => 'ZTH9',
             'customer_target_zone' => null,
             'max_price' => 15000,
             'sandbox_mode' => false,
@@ -218,7 +218,7 @@ class MeloServiceTest extends TestCase
         Http::assertSent(fn (Request $request): bool => $request->data() === [
             'sku_code' => 'ML-1',
             'customer_target' => '1',
-            'buyer_trx_id' => 'INV9',
+            'buyer_trx_id' => 'ZTH9',
             'max_price' => 15000,
             'sandbox_mode' => false,
         ]);
@@ -229,7 +229,7 @@ class MeloServiceTest extends TestCase
         Http::fake(['*' => Http::response(['success' => true], 201)]);
 
         $melo = app(MeloService::class);
-        $melo->createSmartTransaction(['sku_code' => 'SMART-1', 'customer_target' => '1', 'buyer_trx_id' => 'INV10', 'max_bid' => 20000]);
+        $melo->createSmartTransaction(['sku_code' => 'SMART-1', 'customer_target' => '1', 'buyer_trx_id' => 'ZTH10', 'max_bid' => 20000]);
         $melo->createBulkOrder(['sku_code' => 'ML-1', 'customer_target' => '1', 'buyer_bulk_id' => 'BULK1', 'order_count' => 3]);
 
         Http::assertSent(fn (Request $request): bool => str_ends_with($request->url(), '/smart-transaction')
@@ -240,7 +240,7 @@ class MeloServiceTest extends TestCase
             && $request->method() === 'POST'
             && $request['order_count'] === 3
             && $request['sandbox_mode'] === true);
-        $this->assertSame(['INV10', 'BULK1'], ApiLog::where('provider', 'melo')->orderBy('id')->pluck('reference')->all());
+        $this->assertSame(['ZTH10', 'BULK1'], ApiLog::where('provider', 'melo')->orderBy('id')->pluck('reference')->all());
     }
 
     public function test_two_factor_code_is_sent_but_never_written_to_the_log(): void
@@ -248,7 +248,7 @@ class MeloServiceTest extends TestCase
         Http::fake(['*' => Http::response(['success' => true], 202)]);
 
         app(MeloService::class)->submitTwoFactor([
-            'buyer_trx_id' => 'INV11',
+            'buyer_trx_id' => 'ZTH11',
             'code' => '123456',
             'action_id' => 'b6a9d6fa-4c3b-4a0e-9d9e-3a8f3d4b2c11',
             'action_version' => 2,
@@ -257,7 +257,7 @@ class MeloServiceTest extends TestCase
         Http::assertSent(fn (Request $request): bool => str_ends_with($request->url(), '/transactions/2fa') && $request['code'] === '123456');
 
         $log = ApiLog::where('provider', 'melo')->sole();
-        $this->assertSame(['buyer_trx_id' => 'INV11'], $log->request);
+        $this->assertSame(['buyer_trx_id' => 'ZTH11'], $log->request);
     }
 
     public function test_nickname_and_purchase_limit_checks_post_to_their_endpoints(): void
@@ -279,7 +279,7 @@ class MeloServiceTest extends TestCase
     public function test_webhook_signature_is_case_insensitive_hex_hmac_sha256(): void
     {
         $melo = app(MeloService::class);
-        $body = '{"buyer_trx_id":"INV1"}';
+        $body = '{"buyer_trx_id":"ZTH1"}';
         $signature = hash_hmac('sha256', $body, 'test-webhook-secret');
 
         $this->assertTrue($melo->isValidWebhookSignature($body, $signature));

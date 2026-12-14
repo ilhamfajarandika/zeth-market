@@ -178,6 +178,7 @@ const details = computed(() =>
                             class="text-text">{{ order.target }}</strong></template> di {{ order.gameName }}. Buka game
                     untuk mengecek.
                 </p>
+                <BaseButton :href="`${route('home')}#trending`" variant="secondary" block>Cek produk lain</BaseButton>
                 <BaseButton type="submit" block autofocus>Tutup</BaseButton>
             </form>
         </dialog>

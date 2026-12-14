@@ -87,8 +87,13 @@ class StorefrontController extends Controller
                 'url' => route('account.show', $account),
             ]);
 
-        $availableAccounts = $this->listedAccounts()
-            ->limit(8)
+        // Beranda: 5 akun tersedia terbaru, akun terjual tidak tampil di sini (daftar lengkap di /akun).
+        $availableAccounts = GameAccount::query()
+            ->where('status', AccountStatus::Available)
+            ->with('game')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->limit(5)
             ->get()
             ->map(fn (GameAccount $account): array => $this->accountListing($account))
             ->values();

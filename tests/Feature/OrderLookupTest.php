@@ -21,7 +21,7 @@ class OrderLookupTest extends TestCase
     public function test_unknown_invoice_returns_to_the_form_with_an_error_instead_of_a_404(): void
     {
         $this->from(route('cek-pesanan'))
-            ->post(route('cek-pesanan.find'), ['invoice' => 'INV-NGAWUR-123'])
+            ->post(route('cek-pesanan.find'), ['invoice' => 'ZTH-NGAWUR-123'])
             ->assertRedirect(route('cek-pesanan'))
             ->assertSessionHasErrors('invoice');
     }
@@ -34,9 +34,9 @@ class OrderLookupTest extends TestCase
     public function test_lookups_are_throttled_per_ip(): void
     {
         for ($attempt = 0; $attempt < 10; $attempt++) {
-            $this->post(route('cek-pesanan.find'), ['invoice' => 'INV-NGAWUR-123']);
+            $this->post(route('cek-pesanan.find'), ['invoice' => 'ZTH-NGAWUR-123']);
         }
 
-        $this->post(route('cek-pesanan.find'), ['invoice' => 'INV-NGAWUR-123'])->assertTooManyRequests();
+        $this->post(route('cek-pesanan.find'), ['invoice' => 'ZTH-NGAWUR-123'])->assertTooManyRequests();
     }
 }

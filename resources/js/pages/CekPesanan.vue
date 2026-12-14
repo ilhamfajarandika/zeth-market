@@ -51,7 +51,7 @@ function lookupInvoice() {
                             v-model="form.invoice"
                             type="text"
                             autocomplete="off"
-                            placeholder="INV261128ABCD1234"
+                            placeholder="ZTH261128ABCD1234"
                             class="focus-ring h-11 w-full rounded-md border border-border bg-ground px-3.5 font-mono text-sm tracking-[0.06em] text-text uppercase placeholder:text-muted placeholder:normal-case focus:border-brand-highlight"
                         />
                         <BaseButton type="submit" block size="lg" :disabled="form.processing" :loading="form.processing">Cek Pesanan</BaseButton>

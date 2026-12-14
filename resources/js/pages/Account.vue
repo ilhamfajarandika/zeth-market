@@ -171,7 +171,7 @@ function closeOnBackdrop(event) {
                     @click="activeImage && lightbox.showModal()"
                 >
                     <!-- Kotak mengikuti ukuran foto (tanpa bingkai kosong); tinggi dibatasi agar tidak melebihi layar. -->
-                    <img v-if="activeImage" :src="activeImage" :alt="`Foto akun ${account.name}`" decoding="async" class="block h-auto max-h-[70vh] w-auto max-w-full" />
+                    <img v-if="activeImage" :src="activeImage" :alt="`Foto akun ${account.name}`" decoding="async" fetchpriority="high" class="block h-auto max-h-[70vh] w-auto max-w-full" />
                     <div v-else class="grid size-full place-items-center font-display text-4xl font-bold text-text/70" aria-hidden="true">
                         {{ account.gameName.slice(0, 2).toUpperCase() }}
                     </div>

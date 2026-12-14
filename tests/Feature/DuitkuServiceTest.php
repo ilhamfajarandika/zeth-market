@@ -85,7 +85,7 @@ class DuitkuServiceTest extends TestCase
         ]);
 
         $order = Order::factory()->create([
-            'invoice' => 'INV1',
+            'invoice' => 'ZTH1',
             'product_name' => '86 Diamonds',
             'price' => 20000,
             'total' => 20000,
@@ -97,17 +97,17 @@ class DuitkuServiceTest extends TestCase
         $this->assertSame('D1234REF', $response->json('reference'));
         Http::assertSent(fn (Request $request): bool => $request->url() === self::SANDBOX_URL.'/v2/inquiry'
             && $request['merchantCode'] === 'D1234'
-            && $request['merchantOrderId'] === 'INV1'
+            && $request['merchantOrderId'] === 'ZTH1'
             && $request['paymentAmount'] === 20000
             && $request['paymentMethod'] === 'BK'
-            && $request['signature'] === hash_hmac('sha256', 'D1234'.'INV1'.'20000', 'duitku-key')
+            && $request['signature'] === hash_hmac('sha256', 'D1234'.'ZTH1'.'20000', 'duitku-key')
             && $request['itemDetails'] === [['name' => '86 Diamonds', 'price' => 20000, 'quantity' => 1]]
             && $request['callbackUrl'] === route('webhook.duitku')
             && $request['returnUrl'] === route('invoice.show', $order)
             && $request['expiryPeriod'] >= 14 && $request['expiryPeriod'] <= 15);
 
         $log = ApiLog::where('provider', 'duitku')->sole();
-        $this->assertSame('INV1', $log->reference);
+        $this->assertSame('ZTH1', $log->reference);
         $this->assertSame('outgoing', $log->direction);
         $this->assertArrayNotHasKey('signature', $log->request);
     }
@@ -163,12 +163,12 @@ class DuitkuServiceTest extends TestCase
             self::SANDBOX_URL.'/transactionStatus' => Http::response(['statusCode' => '01', 'reference' => 'D1234REF']),
         ]);
 
-        $response = app(DuitkuService::class)->transactionStatus('INV1');
+        $response = app(DuitkuService::class)->transactionStatus('ZTH1');
 
         $this->assertSame('01', $response->json('statusCode'));
         Http::assertSent(fn (Request $request): bool => $request->isJson()
-            && $request['merchantOrderId'] === 'INV1'
-            && $request['signature'] === hash_hmac('sha256', 'D1234'.'INV1', 'duitku-key'));
+            && $request['merchantOrderId'] === 'ZTH1'
+            && $request['signature'] === hash_hmac('sha256', 'D1234'.'ZTH1', 'duitku-key'));
     }
 
     public function test_callback_signature_is_case_insensitive_hex_hmac_sha256(): void
@@ -176,8 +176,8 @@ class DuitkuServiceTest extends TestCase
         $payload = [
             'merchantCode' => 'D1234',
             'amount' => '20000',
-            'merchantOrderId' => 'INV1',
-            'signature' => strtoupper(hash_hmac('sha256', 'D1234'.'20000'.'INV1', 'duitku-key')),
+            'merchantOrderId' => 'ZTH1',
+            'signature' => strtoupper(hash_hmac('sha256', 'D1234'.'20000'.'ZTH1', 'duitku-key')),
         ];
 
         $this->assertTrue(app(DuitkuService::class)->isValidCallbackSignature($payload));

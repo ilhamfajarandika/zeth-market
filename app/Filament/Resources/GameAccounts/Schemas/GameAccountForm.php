@@ -78,20 +78,58 @@ class GameAccountForm
                     ->helperText('Ditampilkan di halaman detail akun, contoh: skin langka, emblem, riwayat akun.')
                     ->toolbarButtons([['bold', 'italic', 'underline', 'strike', 'link'], ['h2', 'h3'], ['bulletList', 'orderedList'], ['undo', 'redo']])
                     ->columnSpanFull(),
-                FileUpload::make('images')
-                    ->label('Gambar akun')
-                    ->helperText('Maksimal 5 gambar (JPEG, PNG, WebP, maks 2 MB per file). Otomatis diubah ke WebP saat disimpan. Seret untuk mengubah urutan: gambar pertama (berpenanda "Thumbnail") menjadi thumbnail di storefront.')
-                    ->image()
+                self::imageUpload('thumbnail')
+                    ->label('Thumbnail akun')
+                    ->helperText('Foto utama yang tampil di kartu akun (beranda, daftar akun, pencarian) dan jadi foto pertama di halaman detail. Kartu memotong foto ke rasio 16:10, jadi taruh bagian terpenting di tengah. Tanpa foto, kartu menampilkan gambar pengganti. JPEG, PNG, atau WebP, maks 2 MB; otomatis diubah ke WebP.')
+                    ->imagePreviewHeight('160')
+                    ->columnSpanFull(),
+                self::imageUpload('gallery')
+                    ->label('Foto tambahan')
+                    ->helperText('Opsional, maksimal 4 foto. Tampil di galeri halaman detail setelah thumbnail. Seret untuk mengubah urutan. Format dan ukuran sama seperti thumbnail.')
                     ->multiple()
                     ->reorderable()
-                    ->maxFiles(5)
-                    ->maxSize(2048)
-                    ->acceptedFileTypes(['image/webp', 'image/jpeg', 'image/png'])
-                    ->disk('public')
-                    ->saveUploadedFileUsing(fn (TemporaryUploadedFile $file): ?string => self::storeAsWebp($file))
-                    ->extraFieldWrapperAttributes(['class' => 'account-images-upload'])
+                    ->appendFiles()
+                    ->maxFiles(4)
                     ->columnSpanFull(),
             ]);
+    }
+
+    /**
+     * Form memisahkan thumbnail dan foto tambahan; kolom `images` tetap satu daftar dengan thumbnail di indeks 0.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public static function mergeImages(array $data): array
+    {
+        $data['images'] = array_values(array_filter([$data['thumbnail'] ?? null, ...($data['gallery'] ?? [])]));
+        unset($data['thumbnail'], $data['gallery']);
+
+        return $data;
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public static function splitImages(array $data): array
+    {
+        $images = array_values($data['images'] ?? []);
+        $data['thumbnail'] = $images[0] ?? null;
+        $data['gallery'] = array_slice($images, 1);
+        unset($data['images']);
+
+        return $data;
+    }
+
+    private static function imageUpload(string $name): FileUpload
+    {
+        return FileUpload::make($name)
+            ->image()
+            ->maxSize(2048)
+            ->acceptedFileTypes(['image/webp', 'image/jpeg', 'image/png'])
+            ->disk('public')
+            ->saveUploadedFileUsing(fn (TemporaryUploadedFile $file): ?string => self::storeAsWebp($file));
     }
 
     /**
@@ -107,8 +145,8 @@ class GameAccountForm
     }
 
     /**
-     * Mengubah gambar ke WebP (kualitas 80) dan menyimpannya di disk public. Null bila file tidak bisa dibaca atau diubah GD.
-     * shortcut: tanpa resize dan tanpa koreksi rotasi EXIF, dan file yang dilepas dari form tidak dihapus dari disk; upgrade bila foto kamera sering dipakai.
+     * Mengubah gambar ke WebP (kualitas 80) dengan lebar maks 1200 px dan menyimpannya di disk public. Null bila file tidak bisa dibaca atau diubah GD.
+     * shortcut: tanpa koreksi rotasi EXIF, dan file yang dilepas dari form tidak dihapus dari disk; upgrade bila foto kamera sering dipakai.
      */
     private static function storeAsWebp(TemporaryUploadedFile $file): ?string
     {
@@ -119,6 +157,10 @@ class GameAccountForm
         }
 
         imagepalettetotruecolor($image);
+
+        if (imagesx($image) > 1200) {
+            $image = imagescale($image, 1200) ?: $image;
+        }
 
         ob_start();
         $encoded = imagewebp($image, null, 80);

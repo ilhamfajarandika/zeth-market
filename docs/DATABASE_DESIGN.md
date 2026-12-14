@@ -193,7 +193,7 @@ Katalog Melo per game hasil sync (`MeloCatalogService::syncProducts()`). Admin m
 | `serial_number`                    | TEXT N          | SN = bukti top up                    |
 | `completed_at`                     | TIMESTAMP N     |                                      |
 
-1. Format `INV{yymmdd}{8 karakter acak}`. Dipakai juga sebagai `merchant_ref` (payment) dan `buyer_trx_id` (Melo).
+1. Format `ZTH{yymmdd}{8 karakter acak}` (sesuai `Order::generateInvoice()`). Dipakai juga sebagai `merchant_ref` (payment) dan `buyer_trx_id` (Melo).
 2. `ON DELETE RESTRICT`: produk/game yang pernah dibeli tidak bisa dihapus.
 3. `total = price + fee` [ASUMSI].
 4. Daftar status ada di `BUSINESS_FLOW.md` §1.
