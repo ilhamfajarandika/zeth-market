@@ -14,9 +14,11 @@ use App\Models\Product;
 use App\Services\Payment\DuitkuService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Number;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -29,11 +31,6 @@ class StorefrontController extends Controller
 {
     public function home(): Response
     {
-        $categories = Category::query()
-            ->active()
-            ->with(['games' => fn ($query) => $query->active()])
-            ->get();
-
         $banners = Banner::query()
             ->active()
             ->get()
@@ -90,44 +87,45 @@ class StorefrontController extends Controller
                 'url' => route('account.show', $account),
             ]);
 
-        $availableAccounts = GameAccount::query()
-            ->where('status', AccountStatus::Available)
-            ->with('game')
-            ->orderBy('price')
+        $availableAccounts = $this->listedAccounts()
             ->limit(8)
             ->get()
-            ->map(function (GameAccount $account): array {
-                $images = $this->accountImageUrls($account);
-
-                return [
-                    'id' => $account->id,
-                    'name' => $account->name,
-                    'gameName' => $account->game->name,
-                    'gameThumbnailUrl' => $account->game->thumbnail ? Storage::disk('public')->url($account->game->thumbnail) : null,
-                    'photoUrl' => $images[0] ?? null,
-                    ...$this->accountPrices($account),
-                    'publicInfo' => $account->publicInfoText(),
-                    'url' => route('account.show', $account),
-                    'whatsappUrl' => $this->accountWhatsappUrl($account),
-                ];
-            })
+            ->map(fn (GameAccount $account): array => $this->accountListing($account))
             ->values();
 
         return Inertia::render('Home', [
             'banners' => $banners,
-            'categories' => $categories->map(fn (Category $category): array => [
-                'slug' => $category->slug,
-                'name' => $category->name,
-                'games' => $category->games->map(fn (Game $game): array => $this->gameSummary($game))->values(),
-            ])->values(),
+            'categories' => $this->categoryProps(),
             'flashSaleItems' => $flashSaleProducts->concat($flashSaleAccounts)->values(),
             'availableAccounts' => $availableAccounts,
         ]);
     }
 
+    /**
+     * Halaman khusus semua game top up (bagian "Top Up Game" di beranda).
+     */
+    public function games(): Response
+    {
+        return Inertia::render('Games', ['categories' => $this->categoryProps()]);
+    }
+
+    /**
+     * Halaman khusus semua stok akun (beranda hanya memuat 8 termurah). Akun terjual ikut tampil, bertanda Sold Out.
+     * shortcut: tanpa pagination, ganti `paginate()` kalau stok tersedia sudah di atas ±100.
+     */
+    public function accounts(): Response
+    {
+        $accounts = $this->listedAccounts()
+            ->get()
+            ->map(fn (GameAccount $account): array => $this->accountListing($account))
+            ->values();
+
+        return Inertia::render('Accounts', ['accounts' => $accounts]);
+    }
+
     public function account(GameAccount $gameAccount): Response
     {
-        abort_unless($gameAccount->status === AccountStatus::Available, 404);
+        abort_unless(in_array($gameAccount->status, [AccountStatus::Available, AccountStatus::Sold], true), 404);
 
         $gameAccount->load('game');
 
@@ -154,7 +152,8 @@ class StorefrontController extends Controller
             ->values();
 
         $accounts = $game->gameAccounts()
-            ->where('status', AccountStatus::Available)
+            ->whereIn('status', [AccountStatus::Available, AccountStatus::Sold])
+            ->orderByRaw("status = 'sold'")
             ->orderBy('price')
             ->get()
             ->map(fn (GameAccount $account): array => $this->accountCard($account))
@@ -266,6 +265,20 @@ class StorefrontController extends Controller
         return Inertia::render('CekPesanan');
     }
 
+    /**
+     * Invoice yang tidak ada kembali ke form dengan galat (bukan halaman 404), supaya salah ketik mudah dibetulkan.
+     */
+    public function findOrder(Request $request): RedirectResponse
+    {
+        $order = Order::query()->where('invoice', $request->string('invoice')->trim()->upper()->toString())->first();
+
+        if ($order === null) {
+            throw ValidationException::withMessages(['invoice' => 'Nomor invoice tidak ditemukan. Periksa lagi lalu coba kembali.']);
+        }
+
+        return to_route('invoice.show', $order);
+    }
+
     public function invoice(Order $order): Response
     {
         $order->load('game');
@@ -300,6 +313,63 @@ class StorefrontController extends Controller
                 'serialNumber' => $isSuccessful ? $order->serial_number : null,
             ],
         ]);
+    }
+
+    /**
+     * Kategori aktif beserta game aktifnya, untuk beranda dan halaman semua game.
+     *
+     * @return list<array{slug: string, name: string, games: list<array<string, mixed>>}>
+     */
+    private function categoryProps(): array
+    {
+        return Category::query()
+            ->active()
+            ->with(['games' => fn ($query) => $query->active()])
+            ->get()
+            ->map(fn (Category $category): array => [
+                'slug' => $category->slug,
+                'name' => $category->name,
+                'games' => $category->games->map(fn (Game $game): array => $this->gameSummary($game))->values()->all(),
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Akun untuk daftar (beranda dan halaman semua akun). Relasi `game` harus sudah dimuat.
+     *
+     * @return array<string, mixed>
+     */
+    private function accountListing(GameAccount $account): array
+    {
+        $images = $this->accountImageUrls($account);
+
+        return [
+            'id' => $account->id,
+            'name' => $account->name,
+            'gameName' => $account->game->name,
+            'gameThumbnailUrl' => $account->game->thumbnail ? Storage::disk('public')->url($account->game->thumbnail) : null,
+            'photoUrl' => $images[0] ?? null,
+            ...$this->accountPrices($account),
+            'publicInfo' => $account->publicInfoText(),
+            'url' => route('account.show', $account),
+            'whatsappUrl' => $this->accountWhatsappUrl($account),
+        ];
+    }
+
+    /**
+     * Akun yang tampil di daftar: tersedia lebih dulu (termurah di atas), lalu yang terjual (Sold Out).
+     * Akun nonaktif tidak tampil. Halaman detailnya (preview) terbuka untuk akun tersedia dan terjual.
+     *
+     * @return Builder<GameAccount>
+     */
+    private function listedAccounts(): Builder
+    {
+        return GameAccount::query()
+            ->whereIn('status', [AccountStatus::Available, AccountStatus::Sold])
+            ->with('game')
+            ->orderByRaw("status = 'sold'")
+            ->orderBy('price');
     }
 
     /**
@@ -355,13 +425,14 @@ class StorefrontController extends Controller
     }
 
     /**
-     * @return array{price: string, strikePrice: ?string, discountPercent: ?int, isFlashSale: bool}
+     * @return array{price: string, strikePrice: ?string, discountPercent: ?int, isFlashSale: bool, isSold: bool}
      */
     private function accountPrices(GameAccount $account): array
     {
         $discountPercent = $account->discountPercent();
 
         return [
+            'isSold' => $account->status === AccountStatus::Sold,
             'price' => $this->rupiah($account->price),
             'strikePrice' => $discountPercent !== null ? $this->rupiah($account->strike_price) : null,
             'discountPercent' => $discountPercent,
@@ -373,7 +444,7 @@ class StorefrontController extends Controller
     {
         $digits = Contact::adminWhatsappDigits();
 
-        if ($digits === null) {
+        if ($digits === null || $account->status === AccountStatus::Sold) {
             return null;
         }
 

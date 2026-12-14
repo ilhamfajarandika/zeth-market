@@ -12,10 +12,14 @@ use Illuminate\Support\Facades\Route;
 
 Route::controller(StorefrontController::class)->group(function () {
     Route::get('/', 'home')->name('home');
+    Route::get('/games', 'games')->name('game.index');
     Route::get('/game/{game}', 'game')->name('game.show');
+    Route::get('/akun', 'accounts')->name('account.index');
     Route::get('/akun/{gameAccount}', 'account')->name('account.show');
     Route::get('/invoice/{order}', 'invoice')->name('invoice.show');
     Route::get('/cek-pesanan', 'orderLookup')->name('cek-pesanan');
+    // Throttle: tanpa batas, nomor invoice bisa ditebak lewat respons ada/tidak ada.
+    Route::post('/cek-pesanan', 'findOrder')->middleware('throttle:10,1')->name('cek-pesanan.find');
 });
 
 // Dipanggil per ketikan (debounce 250 ms) dari pencarian header beranda.
@@ -29,9 +33,9 @@ Route::post('/game/{game}/checkout', [CheckoutController::class, 'store'])
     ->middleware('throttle:10,1')
     ->name('checkout.store');
 
-// Throttle: setiap cek memakai kuota/saldo H2H Melo bila hasil belum di-cache (usulan 10/menit per IP, sama dengan checkout).
+// Throttle: setiap cek memakai kuota/saldo H2H Melo bila hasil belum di-cache. Batas ada di AppServiceProvider (10/menit dan 30/jam per IP).
 Route::post('/game/{game}/nickname', NicknameCheckController::class)
-    ->middleware('throttle:10,1')
+    ->middleware('throttle:nickname')
     ->name('nickname.check');
 
 Route::middleware('guest')->controller(CustomerAuthController::class)->group(function () {

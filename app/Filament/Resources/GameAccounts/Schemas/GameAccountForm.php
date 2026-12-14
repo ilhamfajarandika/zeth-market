@@ -5,7 +5,6 @@ namespace App\Filament\Resources\GameAccounts\Schemas;
 use App\Enums\AccountStatus;
 use App\Models\Game;
 use Closure;
-use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
@@ -92,9 +91,6 @@ class GameAccountForm
                     ->saveUploadedFileUsing(fn (TemporaryUploadedFile $file): ?string => self::storeAsWebp($file))
                     ->extraFieldWrapperAttributes(['class' => 'account-images-upload'])
                     ->columnSpanFull(),
-                DateTimePicker::make('sold_at')
-                    ->label('Terjual pada')
-                    ->disabled(),
             ]);
     }
 

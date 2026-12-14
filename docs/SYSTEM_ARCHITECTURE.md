@@ -142,7 +142,9 @@ Aturan: jangan membuat folder dasar baru di luar daftar ini tanpa persetujuan.
 | Method | URL                  | Nama                | Handler                        |
 | ------ | -------------------- | ------------------- | ------------------------------ |
 | GET    | `/`                  | `home`              | `StorefrontController@home`    |
+| GET    | `/games`             | `game.index`        | `StorefrontController@games`   |
 | GET    | `/game/{game}`       | `game.show`         | `StorefrontController@game`    |
+| GET    | `/akun`              | `account.index`     | `StorefrontController@accounts` |
 | GET    | `/invoice/{order}`   | `invoice.show`      | `StorefrontController@invoice` |
 | POST   | `/webhook/duitku`    | `webhook.duitku`    | `DuitkuCallbackController`     |
 | POST   | `/webhook/melo` | `webhook.melo` | `MeloCallbackController`  |

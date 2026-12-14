@@ -19,5 +19,7 @@ createInertiaApp({
     },
     progress: {
         color: '#ff2bd6',
+        // Bar langsung jalan tanpa jeda 250 ms bawaan, supaya tidak muncul tiba-tiba di tengah request.
+        delay: 0,
     },
 });

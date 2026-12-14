@@ -1,14 +1,14 @@
 <script setup>
-import { Head, router, usePage } from '@inertiajs/vue3';
-import { computed, shallowRef } from 'vue';
+import { Head, useForm } from '@inertiajs/vue3';
+import { shallowRef, useTemplateRef } from 'vue';
+import { route } from 'ziggy-js';
 import BaseButton from '../components/ui/BaseButton.vue';
 import AppLayout from '../layouts/AppLayout.vue';
 
-const page = usePage();
-const links = computed(() => page.props.links);
-
-const invoiceNumber = shallowRef('');
+const form = useForm({ invoice: '' }).transform((data) => ({ invoice: data.invoice.trim().toUpperCase() }));
 const invoiceMessage = shallowRef('');
+const notFoundDialog = useTemplateRef('notFoundDialog');
+const invoiceInput = useTemplateRef('invoiceInput');
 
 const orderFacts = [
     ['Pembayaran', 'QRIS, E-Wallet, VA'],
@@ -16,16 +16,14 @@ const orderFacts = [
 ];
 
 function lookupInvoice() {
-    const invoice = invoiceNumber.value.trim().toUpperCase();
-
-    if (!invoice) {
+    if (!form.invoice.trim()) {
         invoiceMessage.value = 'Masukkan nomor invoice terlebih dahulu.';
 
         return;
     }
 
     invoiceMessage.value = '';
-    router.visit(`${links.value.invoiceBase}/${encodeURIComponent(invoice)}`);
+    form.post(route('cek-pesanan.find'), { onError: () => notFoundDialog.value.showModal() });
 }
 </script>
 
@@ -49,13 +47,14 @@ function lookupInvoice() {
                         <label class="sr-only" for="invoice-number">Nomor invoice</label>
                         <input
                             id="invoice-number"
-                            v-model="invoiceNumber"
+                            ref="invoiceInput"
+                            v-model="form.invoice"
                             type="text"
                             autocomplete="off"
                             placeholder="INV261128ABCD1234"
                             class="focus-ring h-11 w-full rounded-md border border-border bg-ground px-3.5 font-mono text-sm tracking-[0.06em] text-text uppercase placeholder:text-muted placeholder:normal-case focus:border-brand-highlight"
                         />
-                        <BaseButton type="submit" block size="lg">Cek Pesanan</BaseButton>
+                        <BaseButton type="submit" block size="lg" :disabled="form.processing" :loading="form.processing">Cek Pesanan</BaseButton>
                     </form>
 
                     <p v-if="invoiceMessage" aria-live="polite" class="mt-2 text-xs text-danger">{{ invoiceMessage }}</p>
@@ -69,5 +68,20 @@ function lookupInvoice() {
                 </dl>
             </div>
         </section>
+
+        <dialog ref="notFoundDialog" closedby="any" aria-labelledby="not-found-title"
+            class="m-auto w-[calc(100%-2rem)] max-w-sm overscroll-contain rounded-lg border border-border bg-surface p-0 text-text open:animate-enter backdrop:overflow-hidden backdrop:overscroll-contain backdrop:bg-black/70"
+            @close="invoiceInput.select()">
+            <form method="dialog" class="flex flex-col items-center gap-4 p-6 text-center">
+                <span class="grid size-16 place-items-center rounded-full bg-warning/15 text-warning" aria-hidden="true">
+                    <svg class="size-9" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.2-5.2m0 0A7.5 7.5 0 1 0 5.2 5.2a7.5 7.5 0 0 0 10.6 10.6Z" />
+                    </svg>
+                </span>
+                <h1 id="not-found-title" class="font-display text-xl font-bold tracking-tight">Invoice tidak ditemukan</h1>
+                <p class="text-sm text-muted">{{ form.errors.invoice }}</p>
+                <BaseButton type="submit" block autofocus>Coba lagi</BaseButton>
+            </form>
+        </dialog>
     </AppLayout>
 </template>

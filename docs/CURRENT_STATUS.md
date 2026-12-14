@@ -98,7 +98,7 @@ Lokasi & detail:
 | M20 | `LandingLayout.vue` (`links.whatsapp`, baris ~88, ~205, ~294) dan `AppLayout.vue` (baris ~42–43) memakai `links` yang tidak didefinisikan di komponen; prop `links` sudah dihapus 2026-11-28 | Render layout bisa error `Cannot read properties of undefined`, beranda tidak tampil | Selesai 2026-11-30 (`whatsappUrl` dari `page.props.links`; belum dicek di browser) |
 | M21 | `AccountCarousel.vue`: gambar akun yang juga tautan tidak punya nama (tanpa foto) dan ganda dengan tautan judul (dua tab stop); tombol "Beli via WhatsApp" 36 px | Pengguna keyboard dan pembaca layar mendengar tautan tanpa nama; target sentuh kecil | Selesai 2026-11-30 (gambar `tabindex="-1"` + `aria-hidden`; tombol `min-h-11`) |
 | M22 | `AppLayout.vue`: `main` di HP memakai `pb-40` dan footer `pb-16`, sehingga ada ruang kosong besar di atas footer. Sudah ada sebelum 2026-11-30 | Halaman terasa kosong dan panjang di HP | Terbuka |
-| M23 | Cek Pesanan dengan nomor invoice yang tidak ada berpindah ke halaman 404 umum (route model binding `invoice`), bukan pesan di bawah kolom input | Pelanggan tidak tahu apakah nomornya salah | Terbuka (perlu perubahan backend) |
+| M23 | ~~Cek Pesanan dengan nomor invoice yang tidak ada berpindah ke halaman 404 umum~~ | — | ✅ 2026-12-12: popup "Invoice tidak ditemukan" |
 | M24 | Batas input (`border-border`, putih 10%) hanya 1.23–1.27:1 terhadap latar. WCAG 1.4.11 minta 3:1 untuk batas kontrol | Kolom isian sulit terlihat bagi pengguna low vision | Terbuka (keputusan desain: naikkan kontras batas) |
 | M25 | Warna admin (`AdminPanelProvider`, gray-50 `#f4f6fb`) tidak mengikuti `--color-text` `#ffffff` di storefront. Tes admin tidak memeriksa teks | Teks admin dan storefront sedikit berbeda | Terbuka |
 | M26 | `Invoice.vue`: komentar bilang polling tiap 5 detik, tetapi `usePoll(1000, …)` memanggil server tiap 1 detik per tab invoice yang terbuka | Beban request berlebih saat banyak pembeli menunggu pembayaran | Terbuka (ditemukan 2026-11-30, belum diubah) |
@@ -641,6 +641,83 @@ Tripay diganti Duitku (keputusan PO): `DuitkuService`, `DuitkuCallbackController
 - Definisi omzet sama dengan kartu "Omzet hari ini" (`StoreOverview`): order Sukses per `created_at`.
 - Test: `DashboardChartsTest` (6). Suite penuh `INERTIA_SSR_ENABLED=false`: 273 test, 266 lulus, 7 gagal (6 M15 b, 1 M28; sudah ada sebelumnya).
 - **Belum:** tampilan grafik belum dicek di browser (password admin lokal bukan seed default). Warna grafik dipilih untuk tema gelap (default panel); di tema terang belum dicek.
+
+### 2026-12-12 — Debug: metode bayar dibatasi dan tampil sebagai kartu besar
+
+- Permintaan PO: untuk debug, E-Wallet hanya ShopeePay dan DANA; QRIS hanya ShopeePay QRIS dan jadi pilihan utama; kartu dibuat lebih besar.
+- `Game.vue`: konstanta `debugChannelCodes = ['SP', 'SA', 'DA']` (ShopeePay QRIS, ShopeePay App, DANA; kode dari `api_logs` sandbox 2026-12-12) menyaring `channelGroups`. Logo kartu 96×56 px dan nama lebih besar; E-Wallet 2 kolom, QRIS satu baris penuh berwarna emas (token `warning`) dengan badge "Rekomendasi".
+- **Hanya tampilan.** Filter ada di frontend, bukan di `DuitkuService`/`CheckoutController`, jadi checkout server masih menerima kode lain (mis. `BC` di `CheckoutTest`). Hapus `debugChannelCodes` setelah debug selesai.
+- Dicek di browser desktop (`/game/free-fire-id-2?product=2`). Tampilan mobile belum dicek.
+- Test: `StorefrontTest` + `CheckoutTest`, 39 lulus dengan `INERTIA_SSR_ENABLED=false`.
+
+### 2026-12-12 — Detail kontak checkout memakai WhatsApp akun
+
+- Permintaan PO: pelanggan yang sudah login memakai WhatsApp akunnya di "Detail kontak".
+- `HandleInertiaRequests`: `auth.user` kini membawa `whatsapp` (milik pengguna sendiri, seperti `email`). `Game.vue`: nilai awal kolom WhatsApp = `auth.user.whatsapp`, lalu ingatan browser (`checkout-contact`), lalu kosong. Kolom tetap bisa diubah, dan validasi server tidak berubah.
+- Email belum ikut diisi otomatis (tidak diminta). Akun lama tanpa nomor jatuh ke ingatan browser.
+- Test: `CustomerAuthTest` (+1: `auth.user.whatsapp` ada saat login dan `null` saat tamu). `CustomerAuthTest`, `StorefrontTest`, `CheckoutTest`, `GoogleLoginTest`: 60 lulus dengan `INERTIA_SSR_ENABLED=false`. Isi awal di form belum dicek di browser.
+
+### 2026-12-12 — Loading lebih halus
+
+- Permintaan PO: loading dibuat lebih smooth; teks "Menunggu pembayaran…" di invoice jadi animasi saja.
+- `Game.vue` bagian 03: teks "Memuat metode pembayaran…" diganti 3 kartu skeleton setinggi kartu asli (`animate-pulse`), dan grup metode bayar muncul dengan `animate-fade`, jadi layout tidak melompat. Teks tetap ada untuk pembaca layar (`sr-only`).
+- `Invoice.vue`: spinner + teks diganti 3 titik `animate-bounce`; teks status pindah ke `sr-only`. Import `BaseSpinner` di halaman itu dihapus (tidak terpakai lagi; komponennya tetap ada).
+- `app.js`: progress bar atas `delay: 0` (bawaan Inertia 250 ms). Bar ini hanya tampil untuk navigasi halaman. Request `async` (polling invoice dan reload metode bayar) tidak menampilkannya (`showProgress` false di Inertia), jadi `delay: 0` tidak membuat bar berkedip tiap detik di invoice.
+- Test: `StorefrontTest` + `CheckoutTest` 39 lulus (`INERTIA_SSR_ENABLED=false`). Tampilan animasi belum dicek di browser.
+
+### 2026-12-12 — Invoice sukses tidak lagi tampil sebagai peringatan
+
+- Bug: `Invoice.vue` menampilkan alert merah "Pesanan ini berstatus Sukses. Hubungi admin jika kamu sudah melakukan pembayaran." untuk order `success`, karena semua status final masuk satu alert `danger`.
+- Perbaikan: order `success` kini memakai alert hijau "Top up berhasil" berisi item, ID tujuan, dan game, plus saran menghubungi admin dengan nomor invoice jika item belum masuk. Status `failed`, `expired`, `refunded` masih memakai alert merah lama.
+- Dicek di browser dengan order sukses yang ada. Tanpa perubahan PHP, jadi tidak ada test baru (Inertia hanya menguji props, bukan markup).
+- **Belum:** teks alert merah untuk `refunded` dan `expired` masih generik ("Hubungi admin jika kamu sudah melakukan pembayaran"); belum diminta diubah.
+
+### 2026-12-12 — Popup top up berhasil di invoice
+
+- Permintaan PO: popup saat pesanan berhasil.
+- `Invoice.vue`: `<dialog>` native (`showModal()`, `closedby="any"`, tombol "Tutup") berisi centang hijau, "Top up berhasil!", item, ID tujuan, dan game. Dibuka oleh `watch` pada `order.status.value` saat status berubah jadi `success` lewat polling.
+- **Sengaja** tidak muncul saat invoice yang sudah sukses dibuka ulang (kotak hijau "Top up berhasil" dan kartu SN tetap tampil). Popup tiap kali buka halaman dinilai mengganggu; ubah `watch` jadi `immediate: true` jika PO ingin sebaliknya.
+- Dicek di browser: tampilan, fokus awal di "Tutup", dan tombol menutup. **Belum** dicek: pemicu otomatis dari polling (butuh order yang berubah status dari `pending`/`processing` ke `success` saat halaman terbuka).
+- Tanpa perubahan PHP, jadi tidak ada test baru.
+
+### 2026-12-12 — Local storage hanya untuk tamu, batas jam cek nickname
+
+- Permintaan PO: kontak di local storage hanya dipakai saat belum login; cek nickname tidak boleh dicoba terus-menerus.
+- `Game.vue`: `isGuest = !auth.user`. Tamu: kontak (WhatsApp, email, centang ID) dibaca dan disimpan di local storage seperti sebelumnya. Akun login: tidak membaca dan tidak menulis local storage; WhatsApp dari akun, email dan centang mulai kosong. Data yang sudah tersimpan dari sebelumnya tidak dihapus (hanya tidak dipakai saat login).
+- `AppServiceProvider`: limiter `nickname` = 10/menit dan 30/jam per IP (kunci `by` dibedakan `minute:`/`hour:` supaya hitungannya tidak tercampur). `routes/web.php`: `throttle:nickname` menggantikan `throttle:10,1`. Angka 30/jam usulan agent, belum dikonfirmasi PO.
+- Batas per IP: banyak pelanggan di satu IP (jaringan seluler/kantor) berbagi 30/jam. Setelah kena batas, frontend menampilkan peringatan "Nickname tidak dapat dipastikan" dan "Lanjut bayar" tetap tersedia (tanpa pesan khusus 429).
+- Test: `NicknameCheckTest` (+1: batas jam tetap berlaku setelah batas menit reset). `NicknameCheckTest`, `StorefrontTest`, `CheckoutTest`, `CustomerAuthTest`: 56 lulus dengan `INERTIA_SSR_ENABLED=false`. Perilaku local storage belum dicek di browser.
+
+### 2026-12-12 — Cek Pesanan: popup saat invoice tidak ditemukan (M23)
+
+- Temuan (dites lewat URL ngrok): invoice ngawur membuka `/invoice/{nomor}`, server membalas 404, dan pelanggan mendarat di halaman 404 dengan alamat invoice itu. Tombol Back mengosongkan kolom input.
+- Perbaikan: `POST /cek-pesanan` (`cek-pesanan.find`, `StorefrontController::findOrder`, throttle 10/menit per IP). Nomor di-trim dan diubah ke huruf besar. Ada: redirect ke invoice. Tidak ada: kembali ke form dengan galat `invoice`, dan `CekPesanan.vue` membuka popup native "Invoice tidak ditemukan" (tombol "Coba lagi", lalu teks di kolom terpilih supaya langsung bisa diketik ulang). `/invoice/{nomor}` yang dibuka langsung tetap 404.
+- `config/ziggy.php`: `cek-pesanan.find` ditambahkan ke daftar `only`. Tanpa ini, `route()` di browser gagal ("not in the route list") dan tombol tidak berbuat apa-apa.
+- Test: `OrderLookupTest` (4: invoice ada tanpa peduli huruf besar/spasi, tidak ada kembali dengan galat, kosong, throttle). Dengan `INERTIA_SSR_ENABLED=false`: `OrderLookupTest`, `StorefrontTest`, `CheckoutTest`, `NicknameCheckTest` 53 lulus. Dicek di browser lewat ngrok: popup muncul (juga saat salah dua kali berturut-turut), nomor benar berhuruf kecil membuka invoice.
+- Catatan: respons "ada/tidak ada" membuka kemungkinan menebak nomor invoice (M1). Throttle 10/menit memperlambat, tidak menutup sepenuhnya; sufiks invoice acak 8 karakter.
+
+### 2026-12-12 — Halaman khusus Top Up Game dan Stok Akun
+
+- Permintaan PO: link di kepala bagian beranda saling menunjuk ke bagian lain ("Lihat Stok Akun" di Top Up Game, "Lihat Top Up Game" di Stok Akun). Kini keduanya "Lihat Semua" ke halaman khusus miliknya.
+- Halaman baru: `GET /games` (`game.index`, `Games.vue`: semua game aktif, tab kategori) dan `GET /akun` (`account.index`, `Accounts.vue`: semua akun `available` berurutan harga, tab per game). Beranda tetap memuat 8 akun termurah. URI `/games` diubah dari `/game` oleh PO di `routes/web.php`.
+- `StorefrontController`: `games()`, `accounts()`, serta dua helper hasil ekstraksi dari `home()` supaya tidak ada salinan kode: `categoryProps()` dan `accountListing()` (bentuk props beranda tidak berubah).
+- Komponen baru: `FilterTabs.vue` (tab filter) dan `GameGrid.vue` (kisi kartu game; dipakai juga oleh beranda). `AccountCarousel.vue` dapat prop `grid` untuk tampil sebagai kisi tanpa tombol geser. `config/ziggy.php`: `game.index` dan `account.index` ditambahkan.
+- Belum: tab filter di beranda (kategori dan akun) masih salinan lama, belum memakai `FilterTabs`. Link footer "Top Up Game"/"Stok Akun" masih menuju bagian beranda (`/#katalog`, `/#akun-game`). Halaman `/akun` tanpa pagination (shortcut: ganti `paginate()` bila stok di atas ±100).
+- Test: `StorefrontTest` (+2: halaman semua game hanya game aktif; halaman semua akun memuat 10 akun tersedia sedangkan beranda 8). Suite penuh `INERTIA_SSR_ENABLED=false`: 281 test, 274 lulus, 7 gagal (sama dengan sebelumnya: admin panel/Filament dan `MembershipPageTest`, tidak terkait). Dicek di browser lewat ngrok: link beranda, kedua halaman tampil, tanpa error JS. Tampilan mobile belum dicek.
+
+### 2026-12-12 — Form akun: kolom "Terjual pada" dihapus
+
+- Permintaan PO: kolom "Terjual pada" di form akun game terkunci dan membingungkan; status "Terjual" sudah cukup.
+- `GameAccountForm`: field `sold_at` (dikunci) dihapus beserta import `DateTimePicker`. `sold_at` tetap terisi/dikosongkan otomatis oleh hook `GameAccount::booted()` saat status berubah, dan tetap tampil sebagai kolom "Terjual" di tabel daftar akun. Tanpa perubahan skema.
+- Test: `AdminCatalogResourceTest` 49 dari 50 lulus (termasuk `test_admin_marking_account_sold_fills_sold_at_and_reverting_clears_it`); satu gagal, `test_non_admin_cannot_open_catalog_pages`, sudah ada sebelumnya. Tidak ada test baru.
+
+### 2026-12-12 — Akun terjual tetap tampil dengan tanda Sold Out
+
+- Permintaan PO: akun berstatus Terjual tetap tampil, diberi tanda Sold Out (sebelumnya disembunyikan). Ini mengubah aturan lama "daftar hanya akun tersedia" (`CLAUDE.md` sudah disesuaikan).
+- Aturan: daftar di beranda (8 teratas), `/akun`, dan halaman game memuat akun `available` (termurah dulu) lalu `sold`; `disabled` tetap tersembunyi. Kartu terjual: foto redup abu-abu, cap "SOLD OUT", badge "Sold Out", tanpa tombol WhatsApp (`whatsappUrl` = `null`, prop baru `isSold`). Kartu tetap bisa diklik: halaman detail `/akun/{id}` terbuka untuk akun terjual sebagai preview (foto, lightbox zoom, deskripsi) dengan tanda Sold Out, tanpa tombol beli, dan badge Flash Sale disembunyikan; akun nonaktif tetap 404. Flash Sale dan pencarian header tetap hanya akun tersedia.
+- `StorefrontController`: helper `listedAccounts()`; `accountPrices()` menambah `isSold`; `accountWhatsappUrl()` mengembalikan `null` untuk akun terjual. Teks "N akun tersedia" di beranda, `/akun`, dan halaman game kini menghitung akun tersedia saja.
+- Test: `StorefrontTest`: halaman game (tersedia dulu lalu terjual, nonaktif tidak tampil) dan `/akun` (11 akun, terjual di akhir) diperbarui; test 404 akun terjual diganti: terjual kini `200` dengan `isSold` true dan `whatsappUrl` null, nonaktif tetap 404. `StorefrontTest` + `CheckoutTest` 41 lulus (`INERTIA_SSR_ENABLED=false`).
+- Dicek di browser lewat ngrok: `/akun`, beranda, dan halaman detail akun Roblox Sultan (berstatus terjual): cap SOLD OUT, "0 akun tersedia", tanpa tombol beli, galeri dan lightbox zoom tetap jalan. **Belum** dicek di browser: kartu di halaman game (game Roblox sedang nonaktif sehingga halamannya 404); markup-nya sama dengan kartu di `/akun`, props-nya dicek di test.
 
 ## 7. Pekerjaan Berikutnya
 

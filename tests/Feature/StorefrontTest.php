@@ -143,11 +143,11 @@ class StorefrontTest extends TestCase
             ->assertSee('Akun Tersembunyi');
     }
 
-    public function test_game_page_lists_only_available_accounts(): void
+    public function test_game_page_lists_available_accounts_first_then_sold_out_ones_but_never_disabled(): void
     {
         $game = Game::factory()->create();
         GameAccount::factory()->for($game)->create(['name' => 'Akun Ready', 'price' => 100000, 'public_info' => 'Rank Mythic']);
-        GameAccount::factory()->sold()->for($game)->create(['name' => 'Akun Terjual']);
+        GameAccount::factory()->sold()->for($game)->create(['name' => 'Akun Terjual', 'price' => 50000]);
         GameAccount::factory()->for($game)->create(['name' => 'Akun Nonaktif', 'status' => AccountStatus::Disabled]);
         GameAccount::factory()->for(Game::factory())->create(['name' => 'Akun Game Lain']);
 
@@ -155,10 +155,50 @@ class StorefrontTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Game')
-                ->has('accounts', 1)
+                ->has('accounts', 2)
                 ->where('accounts.0.name', 'Akun Ready')
+                ->where('accounts.0.isSold', false)
                 ->where('accounts.0.publicInfo', 'Rank Mythic')
-                ->where('accounts.0.price', Number::currency(100000, 'IDR', 'id')));
+                ->where('accounts.0.price', Number::currency(100000, 'IDR', 'id'))
+                ->where('accounts.1.name', 'Akun Terjual')
+                ->where('accounts.1.isSold', true)
+                ->where('accounts.1.whatsappUrl', null));
+    }
+
+    public function test_games_page_lists_only_active_games(): void
+    {
+        $visible = Game::factory()->create(['name' => 'Visible Game']);
+        Game::factory()->for($visible->category)->create(['name' => 'Hidden Game', 'is_active' => false]);
+
+        $this->get(route('game.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Games')
+                ->has('categories.0.games', 1)
+                ->where('categories.0.games.0.url', route('game.show', $visible)));
+    }
+
+    public function test_accounts_page_lists_every_account_unlike_the_home_preview_and_marks_sold_ones(): void
+    {
+        foreach (range(1, 10) as $number) {
+            GameAccount::factory()->create(['name' => "Akun {$number}", 'price' => $number * 1000]);
+        }
+        GameAccount::factory()->sold()->create(['name' => 'Akun Terjual', 'price' => 500]);
+
+        $this->get(route('home'))
+            ->assertInertia(fn (Assert $page) => $page->has('availableAccounts', 8)->where('availableAccounts.7.isSold', false));
+
+        $this->get(route('account.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Accounts')
+                ->has('accounts', 11)
+                ->where('accounts.0.name', 'Akun 1')
+                ->where('accounts.0.isSold', false)
+                ->where('accounts.10.name', 'Akun Terjual')
+                ->where('accounts.10.isSold', true)
+                ->where('accounts.10.url', route('account.show', GameAccount::where('name', 'Akun Terjual')->first()))
+                ->missing('accounts.0.status'));
     }
 
     public function test_account_page_shows_available_account_without_internal_fields(): void
@@ -234,9 +274,14 @@ class StorefrontTest extends TestCase
             ]));
     }
 
-    public function test_account_page_is_not_found_unless_available(): void
+    public function test_sold_account_page_is_still_viewable_but_has_no_buy_link_and_disabled_is_not_found(): void
     {
-        $this->get(route('account.show', GameAccount::factory()->sold()->create()))->assertNotFound();
+        $this->get(route('account.show', GameAccount::factory()->sold()->create(['name' => 'Akun Terjual'])))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('account.name', 'Akun Terjual')
+                ->where('account.isSold', true)
+                ->where('account.whatsappUrl', null));
         $this->get(route('account.show', GameAccount::factory()->create(['status' => AccountStatus::Disabled])))->assertNotFound();
     }
 

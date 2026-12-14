@@ -45,7 +45,9 @@ Pemilik = yang mengerjakan dan me-review perubahan di area itu. Pihak lain boleh
 | Nama route     | Parameter               | Komponen Inertia | Status |
 | -------------- | ----------------------- | ---------------- | ------ |
 | `home`         | —                       | `Home`           | ✅     |
+| `game.index`   | —                       | `Games`          | ✅     |
 | `game.show`    | `$game` (by `slug`)     | `Game`           | ✅     |
+| `account.index` | —                      | `Accounts`       | ✅     |
 | `invoice.show` | `$order` (by `invoice`) | `Invoice`        | ✅     |
 
 Route pelanggan (login, register, riwayat), checkout, dan cek status order: ⏳ ditambahkan Backend di Tahap 3, lalu dicatat di tabel ini.

@@ -176,6 +176,10 @@ function closeOnBackdrop(event) {
                         {{ account.gameName.slice(0, 2).toUpperCase() }}
                     </div>
                     <span
+                        v-if="account.isSold"
+                        class="absolute top-2.5 left-2.5 -rotate-3 rounded-md border-2 border-danger bg-ground/85 px-3 py-1 font-display text-sm font-bold tracking-[0.2em] text-danger"
+                    >SOLD OUT</span>
+                    <span
                         v-if="activeImage"
                         class="absolute right-2.5 bottom-2.5 inline-flex items-center gap-1.5 rounded-sm bg-ground/85 px-2 py-1 font-mono text-[10px] uppercase tracking-[0.12em] text-text"
                         aria-hidden="true"
@@ -206,7 +210,8 @@ function closeOnBackdrop(event) {
             <div class="flex flex-col gap-4">
                 <div>
                     <div class="flex flex-wrap items-center gap-2">
-                        <BaseBadge variant="success" dot>Tersedia</BaseBadge>
+                        <BaseBadge v-if="account.isSold" variant="danger" dot>Sold Out</BaseBadge>
+                        <BaseBadge v-else variant="success" dot>Tersedia</BaseBadge>
                         <p class="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.1em] text-muted">
                             <img v-if="account.gameThumbnailUrl" :src="account.gameThumbnailUrl" alt="" class="size-5 rounded-sm object-cover" />
                             <Link v-if="account.gameUrl" :href="account.gameUrl" class="focus-ring hover:text-brand-highlight">{{ account.gameName }}</Link>
@@ -227,17 +232,20 @@ function closeOnBackdrop(event) {
 
                 <div class="border-y border-border py-3">
                     <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                        <p class="font-mono text-2xl font-bold text-price">{{ account.price }}</p>
+                        <p class="font-mono text-2xl font-bold" :class="account.isSold ? 'text-muted' : 'text-price'">{{ account.price }}</p>
                         <p v-if="account.strikePrice" class="font-mono text-sm text-muted line-through">{{ account.strikePrice }}</p>
                         <BaseBadge v-if="account.discountPercent" variant="brand">-{{ account.discountPercent }}%</BaseBadge>
-                        <BaseBadge v-if="account.isFlashSale" variant="brand">Flash Sale</BaseBadge>
+                        <BaseBadge v-if="account.isFlashSale && !account.isSold" variant="brand">Flash Sale</BaseBadge>
                     </div>
                 </div>
 
                 <BaseButton v-if="account.whatsappUrl" :href="account.whatsappUrl" target="_blank" rel="noopener noreferrer" block size="lg">
                     Beli via WhatsApp
                 </BaseButton>
-                <p class="text-xs leading-relaxed text-muted">
+                <p v-if="account.isSold" class="text-xs leading-relaxed text-muted">
+                    Akun ini sudah terjual. Foto dan deskripsi tetap ditampilkan sebagai arsip.
+                </p>
+                <p v-else class="text-xs leading-relaxed text-muted">
                     Akun dijual manual oleh admin. Hubungi admin untuk memastikan akun masih tersedia dan menanyakan cara pembayaran.
                 </p>
             </div>
@@ -297,6 +305,7 @@ function closeOnBackdrop(event) {
                         <BaseButton v-if="account.whatsappUrl" :href="account.whatsappUrl" target="_blank" rel="noopener noreferrer" class="shrink-0">
                             Beli via WhatsApp
                         </BaseButton>
+                        <BaseBadge v-else-if="account.isSold" variant="danger">Sold Out</BaseBadge>
                     </div>
 
                     <div class="flex items-center justify-center gap-2">

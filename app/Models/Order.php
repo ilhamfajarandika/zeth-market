@@ -49,7 +49,7 @@ class Order extends Model
 
     public static function generateInvoice(): string
     {
-        return 'INV'.now()->format('ymd').Str::upper(Str::random(8));
+        return 'ZTH'.now()->format('ymd').Str::upper(Str::random(8));
     }
 
     /**

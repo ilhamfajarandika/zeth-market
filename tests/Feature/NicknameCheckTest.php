@@ -126,6 +126,21 @@ class NicknameCheckTest extends TestCase
         $this->checkNickname()->assertTooManyRequests();
     }
 
+    public function test_requests_are_capped_per_hour_even_after_the_minute_limit_resets(): void
+    {
+        $this->fakeMelo();
+
+        for ($attempt = 1; $attempt <= 30; $attempt++) {
+            $this->checkNickname()->assertOk();
+
+            if ($attempt % 10 === 0) {
+                $this->travel(61)->seconds();
+            }
+        }
+
+        $this->checkNickname()->assertTooManyRequests();
+    }
+
     public function test_game_page_exposes_the_nickname_url_only_when_the_game_has_a_melo_code(): void
     {
         $this->get(route('game.show', $this->game))
