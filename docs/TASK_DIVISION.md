@@ -65,7 +65,7 @@ Route pelanggan (login, register, riwayat), checkout, dan cek status order: ⏳ 
 
 Prop `links` dihapus 2026-11-28, diganti `route()` Ziggy.
 
-**Auth pelanggan (2026-12-09):** form login tetap `email` + `password` ke `login.store`. Form `register.store`: `name`, `email`, `whatsapp`, `password` wajib semua. Tombol Google = `<a href="route('login.google')">` (bukan Inertia `Link`), error-nya di `errors.google`. Halaman `Auth/RegisterGoogle` (props `name`, `email`, `avatarUrl`) POST `whatsapp` ke `register.google.store`.
+**Auth pelanggan (2026-12-09):** form login tetap `email` + `password` ke `login.store`. Form `register.store`: `name`, `email`, `whatsapp`, `password` wajib semua. Tombol Google = `<a href="route('login.google')">` (bukan Inertia `Link`), error-nya di `errors.google`; tampil hanya bila prop `googleEnabled` (props `Auth/Login` dan `Auth/Register`) true, yaitu `GOOGLE_CLIENT_ID` dan `GOOGLE_CLIENT_SECRET` terisi (sejak 2026-12-16). Halaman `Auth/RegisterGoogle` (props `name`, `email`, `avatarUrl`) POST `whatsapp` ke `register.google.store`.
 
 **Props per halaman** (`StorefrontController`):
 

@@ -30,11 +30,11 @@ const { game, products, accounts, paymentChannels, checkoutUrl, nicknameUrl } = 
 const page = usePage();
 
 const channelGroupOrder = ['QRIS', 'E-Wallet', 'Virtual Account', 'Lainnya'];
-const ALL_PRODUCT_GROUPS = 'all';
 
 const allProducts = products;
 const activeSection = shallowRef((products.length === 0 && accounts.total > 0) || accounts.currentPage > 1 ? 'accounts' : 'topup');
-const activeProductGroup = shallowRef(ALL_PRODUCT_GROUPS);
+// Tab grup pilihan pembeli; null = belum memilih (lihat `currentProductGroup`).
+const activeProductGroup = shallowRef(null);
 
 const productGroupTabs = computed(() => {
     const counts = new Map();
@@ -51,18 +51,28 @@ const productGroupTabs = computed(() => {
         return [];
     }
 
-    return [
-        { key: ALL_PRODUCT_GROUPS, label: 'Semua', count: allProducts.length },
-        ...[...counts.entries()].map(([label, count]) => ({ key: label, label, count })),
-    ];
+    return [...counts.entries()].map(([label, count]) => ({ key: label, label, count }));
+});
+
+// Tidak ada tab "Semua": pilihan pembeli, lalu grup produk yang dipilih lewat ?product=, lalu tab pertama.
+const currentProductGroup = computed(() => {
+    const keys = productGroupTabs.value.map((tab) => tab.key);
+    const selectedGroup = (selectedProduct.value?.group ?? '').trim();
+
+    return [activeProductGroup.value, selectedGroup].find((key) => keys.includes(key)) ?? keys[0] ?? null;
 });
 
 const filteredProducts = computed(() => {
-    if (activeProductGroup.value === ALL_PRODUCT_GROUPS) {
+    if (currentProductGroup.value === null) {
         return allProducts;
     }
 
-    return allProducts.filter((product) => (product.group ?? '').trim() === activeProductGroup.value);
+    // Produk tanpa grup tetap tampil di semua tab supaya tetap bisa dibeli.
+    return allProducts.filter((product) => {
+        const label = (product.group ?? '').trim();
+
+        return label === '' || label === currentProductGroup.value;
+    });
 });
 
 const gameInitials = computed(() => game.name.slice(0, 2).toUpperCase());
@@ -355,10 +365,10 @@ function channelCardClass(channel, isFeatured) {
                                 v-for="tab in productGroupTabs"
                                 :key="tab.key"
                                 type="button"
-                                :aria-pressed="activeProductGroup === tab.key"
+                                :aria-pressed="currentProductGroup === tab.key"
                                 class="focus-ring min-h-10 cursor-pointer rounded-md border px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.1em] transition-colors"
                                 :class="
-                                    activeProductGroup === tab.key
+                                    currentProductGroup === tab.key
                                         ? 'border-brand bg-brand font-semibold text-text'
                                         : 'border-border bg-ground text-muted hover:border-brand/50 hover:text-text'
                                 "

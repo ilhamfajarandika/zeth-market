@@ -22,7 +22,7 @@ class CustomerAuthController extends Controller
 {
     public function showLogin(): Response
     {
-        return Inertia::render('Auth/Login');
+        return Inertia::render('Auth/Login', ['googleEnabled' => $this->googleConfigured()]);
     }
 
     public function login(LoginRequest $request): RedirectResponse
@@ -49,7 +49,7 @@ class CustomerAuthController extends Controller
 
     public function showRegister(): Response
     {
-        return Inertia::render('Auth/Register');
+        return Inertia::render('Auth/Register', ['googleEnabled' => $this->googleConfigured()]);
     }
 
     public function register(RegisterRequest $request): RedirectResponse
@@ -72,6 +72,8 @@ class CustomerAuthController extends Controller
 
     public function redirectToGoogle(): SymfonyRedirectResponse
     {
+        abort_unless($this->googleConfigured(), 404);
+
         return Socialite::driver('google')->redirect();
     }
 
@@ -187,6 +189,12 @@ class CustomerAuthController extends Controller
         $request->session()->regenerate();
 
         return redirect()->route('home');
+    }
+
+    /** Tombol Google hanya tampil bila GOOGLE_CLIENT_ID dan GOOGLE_CLIENT_SECRET sudah diisi di .env. */
+    private function googleConfigured(): bool
+    {
+        return filled(config('services.google.client_id')) && filled(config('services.google.client_secret'));
     }
 
     private function googleFailed(string $message): RedirectResponse

@@ -300,7 +300,7 @@ function onSearchShortcut(item) {
                     </a>
                 </div>
 
-                <div class="-mx-4 flex snap-x gap-3.5 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
+                <div class="-mx-4 flex snap-x scroll-px-4 gap-3.5 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:scroll-px-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
                     <Link
                         v-for="(item, index) in flashSaleItems"
                         :key="`${item.kind}-${item.id}`"

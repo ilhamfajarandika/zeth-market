@@ -32,7 +32,7 @@ function scrollTrack(direction) {
             :class="
                 grid
                     ? 'grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3'
-                    : '-mx-4 flex snap-x snap-mandatory gap-3.5 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden'
+                    : '-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3.5 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:scroll-px-0 sm:px-0 [&::-webkit-scrollbar]:hidden'
             "
             :aria-roledescription="grid ? undefined : 'carousel'"
             aria-label="Akun game dijual"
