@@ -17,6 +17,7 @@ Route::controller(StorefrontController::class)->group(function () {
     Route::get('/akun', 'accounts')->name('account.index');
     Route::get('/akun/{gameAccount}', 'account')->name('account.show');
     Route::get('/invoice/{order}', 'invoice')->name('invoice.show');
+    Route::get('/invoice/{order}/qris', 'invoiceQris')->name('invoice.qris');
     Route::get('/cek-pesanan', 'orderLookup')->name('cek-pesanan');
     // Throttle: tanpa batas, nomor invoice bisa ditebak lewat respons ada/tidak ada.
     Route::post('/cek-pesanan', 'findOrder')->middleware('throttle:10,1')->name('cek-pesanan.find');

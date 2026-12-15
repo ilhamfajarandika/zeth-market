@@ -5,6 +5,7 @@ namespace App\Services\Payment;
 use App\Models\ApiLog;
 use App\Models\Order;
 use chillerlan\QRCode\QRCode;
+use chillerlan\QRCode\QROptions;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
@@ -101,11 +102,34 @@ class DuitkuService
      */
     public static function qrisImage(Order $order): ?string
     {
-        if (blank($order->payment_code) || self::channelGroup((string) $order->payment_method) !== 'QRIS') {
+        if (! self::hasQris($order)) {
             return null;
         }
 
         return (new QRCode)->render($order->payment_code);
+    }
+
+    /**
+     * QR yang sama sebagai PNG biner untuk diunduh: galeri HP dan aplikasi e-wallet tidak membuka SVG.
+     * Latar putih (tidak transparan) dengan quiet zone bawaan, 10 px per modul agar terbaca scanner.
+     */
+    public static function qrisPng(Order $order): ?string
+    {
+        if (! self::hasQris($order)) {
+            return null;
+        }
+
+        return (new QRCode(new QROptions([
+            'outputType' => QRCode::OUTPUT_IMAGE_PNG,
+            'imageBase64' => false,
+            'imageTransparent' => false,
+            'scale' => 10,
+        ])))->render($order->payment_code);
+    }
+
+    private static function hasQris(Order $order): bool
+    {
+        return filled($order->payment_code) && self::channelGroup((string) $order->payment_method) === 'QRIS';
     }
 
     /**

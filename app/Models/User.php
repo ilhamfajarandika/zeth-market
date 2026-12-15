@@ -60,6 +60,14 @@ class User extends Authenticatable implements FilamentUser
     /**
      * Hanya admin yang boleh masuk ke panel /admin.
      */
+    /**
+     * Akun dengan google_id hanya masuk lewat Google, selain itu email + password (lihat CustomerAuthController).
+     */
+    public function loginMethodLabel(): string
+    {
+        return $this->google_id !== null ? 'Google' : 'Email & password';
+    }
+
     public function canAccessPanel(Panel $panel): bool
     {
         return $this->role === UserRole::Admin;

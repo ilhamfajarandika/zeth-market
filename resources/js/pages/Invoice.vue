@@ -1,6 +1,6 @@
 <script setup>
 import { Head, Link, usePoll } from '@inertiajs/vue3';
-import { computed, useTemplateRef, watch } from 'vue';
+import { computed, onMounted, onScopeDispose, shallowRef, useTemplateRef, watch } from 'vue';
 import CopyButton from '../components/CopyButton.vue';
 import BaseAlert from '../components/ui/BaseAlert.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
@@ -24,6 +24,25 @@ watch(
     () => order.status.value,
     (status) => status === 'success' && successDialog.value.showModal(),
 );
+
+// Hitung mundur dari sisa detik buatan server (bukan jam perangkat); acuan diambil sekali, tidak ikut polling.
+const remaining = shallowRef(order.payment?.secondsLeft ?? null);
+const isExpired = computed(() => remaining.value === 0);
+const clock = computed(() => `${String(Math.floor(remaining.value / 60)).padStart(2, '0')}:${String(remaining.value % 60).padStart(2, '0')}`);
+
+const deadline = Date.now() + (remaining.value ?? 0) * 1000;
+let countdownTimer = null;
+onMounted(() => {
+    if (remaining.value === null) {
+        return;
+    }
+
+    countdownTimer = setInterval(() => {
+        remaining.value = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+        remaining.value === 0 && clearInterval(countdownTimer);
+    }, 1000);
+});
+onScopeDispose(() => clearInterval(countdownTimer));
 
 const progressSteps = ['Pesanan dibuat', 'Dibayar', 'Diproses', 'Selesai'];
 const stepByStatus = { pending: 0, paid: 1, processing: 2, success: 3 };
@@ -120,25 +139,41 @@ const details = computed(() =>
                     Bayar sebelum <strong class="text-text">{{ order.expiresAt }}</strong>.
                 </p>
 
-                <div v-if="order.payment.qrImage" class="mt-4 flex flex-col items-center gap-2">
-                    <img :src="order.payment.qrImage" alt="Kode QRIS" class="size-64 rounded-md bg-white p-3" />
-                    <p class="text-sm text-muted">Scan dengan aplikasi e-wallet atau m-banking yang mendukung QRIS.</p>
-                </div>
-
-                <div v-else-if="order.payment.code"
-                    class="mt-4 flex items-center justify-between gap-3 rounded-md border border-border bg-ground p-4">
-                    <code class="font-mono text-lg break-all text-text">{{ order.payment.code }}</code>
-                    <CopyButton :text="order.payment.code" />
-                </div>
-
-                <BaseButton v-if="order.payment.url" :href="order.payment.url" target="_blank" rel="noopener" block
-                    size="lg" class="mt-4">
-                    Bayar sekarang
-                </BaseButton>
-
-                <p v-if="!order.payment.code && !order.payment.url" class="mt-3 text-sm text-muted">
-                    Instruksi pembayaran akan tampil di sini setelah integrasi payment gateway.
+                <p v-if="remaining !== null && !isExpired" class="mt-3 flex items-center gap-2 text-sm text-muted">
+                    Sisa waktu
+                    <span role="timer" class="font-mono text-lg font-bold tabular-nums"
+                        :class="remaining <= 60 ? 'text-danger' : 'text-text'">{{ clock }}</span>
                 </p>
+
+                <BaseAlert v-if="isExpired" variant="danger" title="Waktu pembayaran habis" class="mt-4">
+                    Jika kamu sudah membayar, tunggu sebentar: status pesanan diperbarui otomatis. Jika belum,
+                    jangan bayar lagi dan buat pesanan baru.
+                </BaseAlert>
+
+                <template v-else>
+                    <div v-if="order.payment.qrImage" class="mt-4 flex flex-col items-center gap-2">
+                        <img :src="order.payment.qrImage" alt="Kode QRIS" class="size-64 rounded-md bg-white p-3" />
+                        <p class="text-sm text-muted">Scan dengan aplikasi e-wallet atau m-banking yang mendukung QRIS.</p>
+                        <BaseButton :href="route('invoice.qris', order.invoice)" download variant="secondary" size="sm">
+                            Unduh QR
+                        </BaseButton>
+                    </div>
+
+                    <div v-else-if="order.payment.code"
+                        class="mt-4 flex items-center justify-between gap-3 rounded-md border border-border bg-ground p-4">
+                        <code class="font-mono text-lg break-all text-text">{{ order.payment.code }}</code>
+                        <CopyButton :text="order.payment.code" />
+                    </div>
+
+                    <BaseButton v-if="order.payment.url" :href="order.payment.url" target="_blank" rel="noopener" block
+                        size="lg" class="mt-4">
+                        Bayar sekarang
+                    </BaseButton>
+
+                    <p v-if="!order.payment.code && !order.payment.url" class="mt-3 text-sm text-muted">
+                        Instruksi pembayaran akan tampil di sini setelah integrasi payment gateway.
+                    </p>
+                </template>
             </BaseCard>
 
             <BaseCard v-if="order.serialNumber" variant="success" padding="lg" class="animate-enter">

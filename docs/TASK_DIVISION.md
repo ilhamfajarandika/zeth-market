@@ -80,7 +80,7 @@ Prop `links` dihapus 2026-11-28, diganti `route()` Ziggy.
 | `Game`    | `productGroups[]` | `label`, `products[]` → `id`, `name`, `description`, `price`, `strikePrice`, `isAccount`, `stock`           |
 | `Game`    | `paymentChannels[]` | `code`, `name`, `group` (`QRIS`/`E-Wallet`/`Virtual Account`/`Lainnya`), `iconUrl`, `fee`, `total` (rupiah terformat). Kosong kecuali query `?product={id}` menunjuk produk top up aktif milik game ini |
 | `Game`    | `checkoutUrl`   | URL `POST` checkout (`checkout.store`)                                                                        |
-| `Invoice` | `order`         | `invoice`, `status{value,label,color}`, `gameName`, `productName`, `target`, `paymentMethod`, `createdAt`, `expiresAt`, `price`, `fee`, `total`, `payment{code,url,qrImage}` (hanya `pending`; `qrImage` = SVG data URI, hanya metode QRIS), `serialNumber` & `credentials` (hanya `success`) |
+| `Invoice` | `order`         | `invoice`, `status{value,label,color}`, `gameName`, `productName`, `target`, `paymentMethod`, `createdAt`, `expiresAt`, `price`, `fee`, `total`, `payment{code,url,qrImage,secondsLeft}` (hanya `pending`; `qrImage` = SVG data URI, hanya metode QRIS; `secondsLeft` = sisa detik sampai `expired_at` dihitung di server, `null` bila `expired_at` kosong; hitung mundur di browser memakai angka ini, bukan jam perangkat), `serialNumber` & `credentials` (hanya `success`) |
 
 ### 3.4 Checkout [FINAL, ✅ 2026-11-21]
 

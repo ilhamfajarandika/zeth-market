@@ -501,6 +501,51 @@ class StorefrontTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page->where('order.payment', null));
     }
 
+    public function test_invoice_payment_has_seconds_left_computed_on_the_server(): void
+    {
+        $this->travelTo('2026-12-16 10:00:00');
+        $order = Order::factory()->create(['expired_at' => now()->addMinutes(15)]);
+
+        $this->get(route('invoice.show', $order))
+            ->assertInertia(fn (Assert $page) => $page->where('order.payment.secondsLeft', 900));
+
+        $this->travel(16)->minutes();
+
+        $this->get(route('invoice.show', $order))
+            ->assertInertia(fn (Assert $page) => $page->where('order.payment.secondsLeft', 0));
+
+        $order->update(['expired_at' => null]);
+
+        $this->get(route('invoice.show', $order))
+            ->assertInertia(fn (Assert $page) => $page->where('order.payment.secondsLeft', null));
+    }
+
+    public function test_qris_download_is_a_white_background_png_attachment(): void
+    {
+        $order = Order::factory()->create(['payment_method' => 'SP', 'payment_code' => '00020101021226610016ID.CO.SHOPEE.WWW']);
+
+        $response = $this->get(route('invoice.qris', $order))->assertOk();
+
+        $this->assertSame('image/png', $response->headers->get('Content-Type'));
+        $this->assertStringContainsString('attachment; filename="QRIS-'.$order->invoice.'.png"', $response->headers->get('Content-Disposition'));
+
+        $image = imagecreatefromstring($response->getContent());
+        $this->assertNotFalse($image);
+        // Pojok kiri atas = quiet zone: putih penuh, tidak transparan (galeri HP menampilkan transparan sebagai hitam).
+        $this->assertSame(0xFFFFFF, imagecolorat($image, 0, 0));
+    }
+
+    public function test_qris_download_is_not_found_unless_a_pending_qris_order(): void
+    {
+        $virtualAccount = Order::factory()->create(['payment_method' => 'BC', 'payment_code' => '8808123456789']);
+        $noCode = Order::factory()->create(['payment_method' => 'SP', 'payment_code' => null]);
+        $paid = Order::factory()->create(['payment_method' => 'SP', 'payment_code' => '00020101021226610016ID.CO.SHOPEE.WWW', 'status' => OrderStatus::Paid]);
+
+        foreach ([$virtualAccount, $noCode, $paid] as $order) {
+            $this->get(route('invoice.qris', $order))->assertNotFound();
+        }
+    }
+
     public function test_invoice_marks_final_status_so_page_stops_polling(): void
     {
         $order = Order::factory()->create();

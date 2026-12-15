@@ -23,6 +23,7 @@ return [
         'invoice.show',
         'cek-pesanan',
         'cek-pesanan.find',
+        'invoice.qris',
         'search',
         'member.index',
         'orders.index',

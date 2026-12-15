@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Number;
@@ -335,10 +336,32 @@ class StorefrontController extends Controller
                 'fee' => $this->rupiah($order->fee),
                 'total' => $this->rupiah($order->total),
                 'payment' => $order->status === OrderStatus::Pending
-                    ? ['code' => $order->payment_code, 'url' => $order->payment_url, 'qrImage' => DuitkuService::qrisImage($order)]
+                    ? [
+                        'code' => $order->payment_code,
+                        'url' => $order->payment_url,
+                        'qrImage' => DuitkuService::qrisImage($order),
+                        // Sisa detik dihitung di server (bukan jam perangkat); browser menghitung mundur dari angka ini.
+                        'secondsLeft' => $order->expired_at ? max(0, (int) now()->diffInSeconds($order->expired_at, absolute: false)) : null,
+                    ]
                     : null,
                 'serialNumber' => $isSuccessful ? $order->serial_number : null,
             ],
+        ]);
+    }
+
+    /**
+     * Unduh QR QRIS sebagai PNG. Hanya selama order masih menunggu pembayaran, sama dengan tampilan di halaman invoice.
+     */
+    public function invoiceQris(Order $order): HttpResponse
+    {
+        $png = $order->status === OrderStatus::Pending ? DuitkuService::qrisPng($order) : null;
+
+        abort_if($png === null, 404);
+
+        return response($png, 200, [
+            'Content-Type' => 'image/png',
+            'Content-Disposition' => 'attachment; filename="QRIS-'.$order->invoice.'.png"',
+            'Cache-Control' => 'no-store',
         ]);
     }
 

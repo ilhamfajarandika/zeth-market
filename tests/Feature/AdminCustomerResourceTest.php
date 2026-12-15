@@ -83,6 +83,33 @@ class AdminCustomerResourceTest extends TestCase
             ->assertTableColumnStateSet('spent_year', 0, $customer);
     }
 
+    public function test_list_shows_login_method_column_per_customer(): void
+    {
+        $this->actingAs(User::factory()->admin()->create());
+        $google = User::factory()->create(['role' => 'member', 'google_id' => 'google-123']);
+        $form = User::factory()->create(['role' => 'member', 'google_id' => null]);
+
+        Livewire::test(ListUsers::class)
+            ->assertCanSeeTableRecords([$google, $form])
+            ->assertTableColumnStateSet('login_method', 'Google', $google)
+            ->assertTableColumnStateSet('login_method', 'Email & password', $form);
+    }
+
+    public function test_customer_detail_shows_whether_login_is_google_or_email_password(): void
+    {
+        $this->actingAs(User::factory()->admin()->create());
+        $google = User::factory()->create(['role' => 'member', 'google_id' => 'google-123']);
+        $form = User::factory()->create(['role' => 'member', 'google_id' => null]);
+
+        Livewire::test(ViewUser::class, ['record' => $google->getKey()])
+            ->assertSee('Cara login')
+            ->assertSee('Google')
+            ->assertDontSee('Email & password');
+        Livewire::test(ViewUser::class, ['record' => $form->getKey()])
+            ->assertSee('Email &amp; password', false)
+            ->assertDontSee('Google');
+    }
+
     public function test_customer_detail_shows_payment_method_and_fee_per_order(): void
     {
         $this->actingAs(User::factory()->admin()->create());

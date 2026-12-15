@@ -146,6 +146,7 @@ Aturan: jangan membuat folder dasar baru di luar daftar ini tanpa persetujuan.
 | GET    | `/game/{game}`       | `game.show`         | `StorefrontController@game`    |
 | GET    | `/akun`              | `account.index`     | `StorefrontController@accounts` |
 | GET    | `/invoice/{order}`   | `invoice.show`      | `StorefrontController@invoice` |
+| GET    | `/invoice/{order}/qris` | `invoice.qris`   | `StorefrontController@invoiceQris` |
 | POST   | `/webhook/duitku`    | `webhook.duitku`    | `DuitkuCallbackController`     |
 | POST   | `/webhook/melo` | `webhook.melo` | `MeloCallbackController`  |
 | —      | `/{ADMIN_PATH}/*`    | `filament.admin.*`  | Filament                       |
