@@ -2,6 +2,7 @@
 import { Head, Link, router, useForm, useHttp, usePage } from '@inertiajs/vue3';
 import { computed, nextTick, shallowRef, useTemplateRef, watch } from 'vue';
 import GameCover from '../components/GameCover.vue';
+import PaginationNav from '../components/PaginationNav.vue';
 import BaseAlert from '../components/ui/BaseAlert.vue';
 import BaseBadge from '../components/ui/BaseBadge.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
@@ -12,10 +13,14 @@ import EmptyState from '../components/ui/EmptyState.vue';
 import AppLayout from '../layouts/AppLayout.vue';
 
 // Kontrak checkout: docs/TASK_DIVISION.md §3.4. Harga, fee, dan total dihitung server.
-const { game, products, accounts = [], paymentChannels, checkoutUrl, nicknameUrl } = defineProps({
+// `accounts` = satu halaman stok akun dari server (?halaman=N), bukan seluruh daftar.
+const { game, products, accounts, paymentChannels, checkoutUrl, nicknameUrl } = defineProps({
     game: { type: Object, required: true },
     products: { type: Array, required: true },
-    accounts: { type: Array, default: () => [] },
+    accounts: {
+        type: Object,
+        default: () => ({ data: [], currentPage: 1, lastPage: 1, total: 0, available: 0, prevUrl: null, nextUrl: null }),
+    },
     paymentChannels: { type: Array, default: () => [] },
     checkoutUrl: { type: String, required: true },
     // Null jika game tidak punya kode cek nickname Melo.
@@ -28,7 +33,7 @@ const channelGroupOrder = ['QRIS', 'E-Wallet', 'Virtual Account', 'Lainnya'];
 const ALL_PRODUCT_GROUPS = 'all';
 
 const allProducts = products;
-const activeSection = shallowRef(products.length === 0 && accounts.length > 0 ? 'accounts' : 'topup');
+const activeSection = shallowRef((products.length === 0 && accounts.total > 0) || accounts.currentPage > 1 ? 'accounts' : 'topup');
 const activeProductGroup = shallowRef(ALL_PRODUCT_GROUPS);
 
 const productGroupTabs = computed(() => {
@@ -283,7 +288,7 @@ function channelCardClass(channel, isFeatured) {
             </div>
         </section>
 
-        <div v-if="accounts.length" class="mt-6 flex flex-wrap gap-2" role="tablist" aria-label="Kategori layanan game">
+        <div v-if="accounts.total" class="mt-6 flex flex-wrap gap-2" role="tablist" aria-label="Kategori layanan game">
             <button
                 type="button"
                 role="tab"
@@ -312,7 +317,7 @@ function channelCardClass(channel, isFeatured) {
                 @click="activeSection = 'accounts'"
             >
                 <span>Stok Akun</span>
-                <span class="rounded-sm bg-ground/35 px-1.5 py-0.5 text-[10px]">{{ accounts.length }}</span>
+                <span class="rounded-sm bg-ground/35 px-1.5 py-0.5 text-[10px]">{{ accounts.total }}</span>
             </button>
         </div>
 
@@ -520,16 +525,16 @@ function channelCardClass(channel, isFeatured) {
             </div>
         </form>
 
-        <section v-if="accounts.length && activeSection === 'accounts'" class="mt-6" aria-labelledby="game-accounts-title">
+        <section v-if="accounts.total && activeSection === 'accounts'" class="mt-6" aria-labelledby="game-accounts-title">
             <div class="mb-4 border-l-2 border-brand pl-3">
                 <p class="font-mono text-[10px] uppercase tracking-[0.18em] text-brand-highlight">Stok Akun Toko</p>
                 <h2 id="game-accounts-title" class="font-display text-xl font-bold tracking-tight">Stok Akun {{ game.name }}</h2>
-                <p class="mt-0.5 text-xs text-muted">{{ accounts.filter((account) => !account.isSold).length }} akun tersedia · Pembelian dibantu admin via WhatsApp</p>
+                <p class="mt-0.5 text-xs text-muted">{{ accounts.available }} akun tersedia · Pembelian dibantu admin via WhatsApp</p>
             </div>
 
             <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 <article
-                    v-for="(account, index) in accounts"
+                    v-for="(account, index) in accounts.data"
                     :key="account.id"
                     :style="{ '--i': Math.min(index, 9) }"
                     class="stagger animate-enter flex flex-col overflow-hidden rounded-lg border border-border bg-surface transition-colors hover:border-brand-highlight"
@@ -584,6 +589,8 @@ function channelCardClass(channel, isFeatured) {
                     </div>
                 </article>
             </div>
+
+            <PaginationNav :page="accounts" :only="['accounts']" label="Halaman stok akun" />
         </section>
 
         <dialog id="nickname-dialog" ref="nicknameDialog" closedby="any" aria-labelledby="nickname-dialog-title"

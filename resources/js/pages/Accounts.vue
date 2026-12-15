@@ -1,32 +1,33 @@
 <script setup>
-import { Head } from '@inertiajs/vue3';
-import { computed, shallowRef } from 'vue';
+import { Head, router } from '@inertiajs/vue3';
+import { computed } from 'vue';
+import { route } from 'ziggy-js';
 import AccountCarousel from '../components/AccountCarousel.vue';
 import FilterTabs from '../components/FilterTabs.vue';
+import PaginationNav from '../components/PaginationNav.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import AppLayout from '../layouts/AppLayout.vue';
 
-const { accounts } = defineProps({
-    accounts: { type: Array, required: true },
+// Filter dan paginasi dilakukan server (?game=slug&halaman=N); `accounts` hanya satu halaman.
+const { accounts, games, activeGame, totalCount, availableCount } = defineProps({
+    accounts: { type: Object, required: true },
+    games: { type: Array, required: true },
+    activeGame: { type: String, default: null },
+    totalCount: { type: Number, required: true },
+    availableCount: { type: Number, required: true },
 });
 
 const ALL = 'all';
-const activeGame = shallowRef(ALL);
 
-const tabs = computed(() => {
-    const counts = new Map();
+const tabs = computed(() => [
+    { key: ALL, label: 'Semua', count: totalCount },
+    ...games.map((game) => ({ key: game.slug, label: game.name, count: game.count })),
+]);
 
-    for (const account of accounts) {
-        counts.set(account.gameName, (counts.get(account.gameName) ?? 0) + 1);
-    }
-
-    return [
-        { key: ALL, label: 'Semua', count: accounts.length },
-        ...[...counts].map(([gameName, count]) => ({ key: gameName, label: gameName, count })),
-    ];
-});
-
-const filteredAccounts = computed(() => accounts.filter((account) => activeGame.value === ALL || account.gameName === activeGame.value));
+// Ganti filter selalu kembali ke halaman 1 (tanpa `halaman`).
+function selectGame(key) {
+    router.get(route('account.index'), key === ALL ? {} : { game: key }, { preserveState: true, preserveScroll: true, replace: true });
+}
 </script>
 
 <template>
@@ -36,12 +37,22 @@ const filteredAccounts = computed(() => accounts.filter((account) => activeGame.
         <div class="border-l-2 border-brand pl-3">
             <p class="font-mono text-[10px] uppercase tracking-[0.18em] text-brand-highlight">Stok Akun Toko</p>
             <h1 class="font-display text-xl font-bold tracking-tight sm:text-2xl">Stok Akun Game</h1>
-            <p class="mt-0.5 text-xs text-muted">{{ filteredAccounts.filter((account) => !account.isSold).length }} akun tersedia · Pembelian dibantu admin via WhatsApp</p>
+            <p class="mt-0.5 text-xs text-muted">{{ availableCount }} akun tersedia · Pembelian dibantu admin via WhatsApp</p>
         </div>
 
-        <FilterTabs v-if="tabs.length > 2" v-model="activeGame" :tabs="tabs" label="Filter game stok akun" class="mt-4" />
+        <FilterTabs
+            v-if="tabs.length > 2"
+            :model-value="activeGame ?? ALL"
+            :tabs="tabs"
+            label="Filter game stok akun"
+            class="mt-4"
+            @update:model-value="selectGame"
+        />
 
-        <AccountCarousel v-if="filteredAccounts.length" :slides="filteredAccounts" grid class="mt-4" />
+        <template v-if="accounts.total">
+            <AccountCarousel :slides="accounts.data" grid class="mt-4" />
+            <PaginationNav :page="accounts" label="Halaman stok akun" />
+        </template>
         <EmptyState
             v-else
             class="mt-5"

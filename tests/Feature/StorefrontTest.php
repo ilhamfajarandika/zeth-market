@@ -155,14 +155,16 @@ class StorefrontTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Game')
-                ->has('accounts', 2)
-                ->where('accounts.0.name', 'Akun Ready')
-                ->where('accounts.0.isSold', false)
-                ->where('accounts.0.publicInfo', 'Rank Mythic')
-                ->where('accounts.0.price', Number::currency(100000, 'IDR', 'id'))
-                ->where('accounts.1.name', 'Akun Terjual')
-                ->where('accounts.1.isSold', true)
-                ->where('accounts.1.whatsappUrl', null));
+                ->has('accounts.data', 2)
+                ->where('accounts.total', 2)
+                ->where('accounts.available', 1)
+                ->where('accounts.data.0.name', 'Akun Ready')
+                ->where('accounts.data.0.isSold', false)
+                ->where('accounts.data.0.publicInfo', 'Rank Mythic')
+                ->where('accounts.data.0.price', Number::currency(100000, 'IDR', 'id'))
+                ->where('accounts.data.1.name', 'Akun Terjual')
+                ->where('accounts.data.1.isSold', true)
+                ->where('accounts.data.1.whatsappUrl', null));
     }
 
     public function test_games_page_lists_only_active_games(): void
@@ -205,13 +207,107 @@ class StorefrontTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Accounts')
-                ->has('accounts', 11)
-                ->where('accounts.0.name', 'Akun 1')
-                ->where('accounts.0.isSold', false)
-                ->where('accounts.10.name', 'Akun Terjual')
-                ->where('accounts.10.isSold', true)
-                ->where('accounts.10.url', route('account.show', GameAccount::where('name', 'Akun Terjual')->first()))
-                ->missing('accounts.0.status'));
+                ->has('accounts.data', 11)
+                ->where('accounts.total', 11)
+                ->where('availableCount', 10)
+                ->where('accounts.data.0.name', 'Akun 1')
+                ->where('accounts.data.0.isSold', false)
+                ->where('accounts.data.10.name', 'Akun Terjual')
+                ->where('accounts.data.10.isSold', true)
+                ->where('accounts.data.10.url', route('account.show', GameAccount::where('name', 'Akun Terjual')->first()))
+                ->missing('accounts.data.0.status'));
+    }
+
+    public function test_accounts_page_paginates_with_a_stable_order_and_sold_accounts_last(): void
+    {
+        // Harga sama semua: urutan antar halaman hanya stabil kalau ada tie-breaker `id`.
+        foreach (range(1, 12) as $number) {
+            GameAccount::factory()->create(['name' => "Akun {$number}", 'price' => 1000]);
+        }
+        GameAccount::factory()->sold()->create(['name' => 'Akun Terjual', 'price' => 500]);
+
+        $this->get(route('account.index'))->assertInertia(fn (Assert $page) => $page
+            ->has('accounts.data', 12)
+            ->where('accounts.total', 13)
+            ->where('accounts.currentPage', 1)
+            ->where('accounts.lastPage', 2)
+            ->where('accounts.data.0.name', 'Akun 1')
+            ->where('accounts.data.11.name', 'Akun 12')
+            ->where('accounts.prevUrl', null)
+            ->where('accounts.nextUrl', route('account.index', ['halaman' => 2])));
+
+        $this->get(route('account.index', ['halaman' => 2]))->assertInertia(fn (Assert $page) => $page
+            ->has('accounts.data', 1)
+            ->where('accounts.currentPage', 2)
+            ->where('accounts.data.0.name', 'Akun Terjual')
+            ->where('accounts.data.0.isSold', true)
+            ->where('accounts.prevUrl', route('account.index', ['halaman' => 1]))
+            ->where('accounts.nextUrl', null));
+    }
+
+    public function test_accounts_page_filters_by_game_and_paginates_the_filtered_list(): void
+    {
+        $mlbb = Game::factory()->create(['name' => 'Mobile Legends']);
+        $freeFire = Game::factory()->create(['name' => 'Free Fire']);
+        Game::factory()->create(['name' => 'Tanpa Akun']);
+        GameAccount::factory()->count(13)->for($mlbb)->create();
+        GameAccount::factory()->count(2)->for($freeFire)->create();
+        GameAccount::factory()->sold()->for($freeFire)->create();
+        GameAccount::factory()->for($freeFire)->create(['status' => AccountStatus::Disabled]);
+
+        $this->get(route('account.index', ['game' => $mlbb->slug]))->assertInertia(fn (Assert $page) => $page
+            ->where('activeGame', $mlbb->slug)
+            ->has('accounts.data', 12)
+            ->where('accounts.total', 13)
+            ->where('accounts.nextUrl', route('account.index', ['game' => $mlbb->slug, 'halaman' => 2]))
+            ->where('availableCount', 13)
+            ->where('totalCount', 16)
+            ->where('games', [
+                ['slug' => $freeFire->slug, 'name' => 'Free Fire', 'count' => 3],
+                ['slug' => $mlbb->slug, 'name' => 'Mobile Legends', 'count' => 13],
+            ]));
+
+        $this->get(route('account.index', ['game' => $freeFire->slug]))->assertInertia(fn (Assert $page) => $page
+            ->has('accounts.data', 3)
+            ->where('accounts.total', 3)
+            ->where('accounts.lastPage', 1)
+            ->where('availableCount', 2));
+    }
+
+    public function test_accounts_page_ignores_an_unknown_game_filter_and_clamps_an_out_of_range_page(): void
+    {
+        GameAccount::factory()->count(13)->create();
+
+        $this->get(route('account.index', ['game' => 'tidak-ada']))->assertInertia(fn (Assert $page) => $page
+            ->where('activeGame', null)
+            ->where('accounts.total', 13));
+
+        $this->get(route('account.index', ['halaman' => 99]))->assertInertia(fn (Assert $page) => $page
+            ->where('accounts.currentPage', 2)
+            ->has('accounts.data', 1));
+    }
+
+    public function test_game_page_paginates_accounts_without_calling_duitku(): void
+    {
+        Http::fake();
+        $game = Game::factory()->create();
+        GameAccount::factory()->count(13)->for($game)->create();
+        GameAccount::factory()->sold()->for($game)->create();
+        GameAccount::factory()->for($game)->create(['status' => AccountStatus::Disabled]);
+
+        $this->get(route('game.show', $game))->assertInertia(fn (Assert $page) => $page
+            ->has('accounts.data', 12)
+            ->where('accounts.total', 14)
+            ->where('accounts.available', 13)
+            ->where('accounts.lastPage', 2)
+            ->where('accounts.nextUrl', route('game.show', ['game' => $game, 'halaman' => 2])));
+
+        $this->get(route('game.show', ['game' => $game, 'halaman' => 2]))->assertInertia(fn (Assert $page) => $page
+            ->has('accounts.data', 2)
+            ->where('accounts.currentPage', 2)
+            ->where('accounts.data.1.isSold', true));
+
+        Http::assertNothingSent();
     }
 
     public function test_account_page_shows_available_account_without_internal_fields(): void

@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Number;
 use Illuminate\Validation\ValidationException;
@@ -29,6 +30,9 @@ use Inertia\Response;
  */
 class StorefrontController extends Controller
 {
+    /** Akun per halaman di daftar lengkap (/akun dan halaman game); kelipatan 2 dan 3 untuk kisi 2/3 kolom. */
+    private const ACCOUNTS_PER_PAGE = 12;
+
     public function home(): Response
     {
         $banners = Banner::query()
@@ -115,17 +119,33 @@ class StorefrontController extends Controller
     }
 
     /**
-     * Halaman khusus semua stok akun (beranda hanya memuat 8 termurah). Akun terjual ikut tampil, bertanda Sold Out.
-     * shortcut: tanpa pagination, ganti `paginate()` kalau stok tersedia sudah di atas ±100.
+     * Halaman khusus semua stok akun (beranda hanya memuat 5 terbaru), dipaginasi di server. Akun terjual ikut
+     * tampil, bertanda Sold Out. `?game={slug}` memfilter per game, `?halaman=N` pindah halaman.
      */
-    public function accounts(): Response
+    public function accounts(Request $request): Response
     {
-        $accounts = $this->listedAccounts()
+        $games = Game::query()
+            ->withCount([
+                'gameAccounts as listed_count' => fn (Builder $accounts) => $accounts->whereIn('status', [AccountStatus::Available, AccountStatus::Sold]),
+                'gameAccounts as available_count' => fn (Builder $accounts) => $accounts->where('status', AccountStatus::Available),
+            ])
+            ->orderBy('name')
             ->get()
-            ->map(fn (GameAccount $account): array => $this->accountListing($account))
+            ->filter(fn (Game $game): bool => $game->listed_count > 0)
             ->values();
 
-        return Inertia::render('Accounts', ['accounts' => $accounts]);
+        $activeGame = $games->firstWhere('slug', $request->query('game'));
+
+        return Inertia::render('Accounts', [
+            'accounts' => $this->paginatedAccounts(
+                $this->listedAccounts()->when($activeGame, fn (Builder $query) => $query->whereBelongsTo($activeGame)),
+                fn (GameAccount $account): array => $this->accountListing($account),
+            ),
+            'games' => $games->map(fn (Game $game): array => ['slug' => $game->slug, 'name' => $game->name, 'count' => $game->listed_count])->all(),
+            'activeGame' => $activeGame?->slug,
+            'totalCount' => $games->sum('listed_count'),
+            'availableCount' => $activeGame ? $activeGame->available_count : $games->sum('available_count'),
+        ]);
     }
 
     public function account(GameAccount $gameAccount): Response
@@ -156,13 +176,15 @@ class StorefrontController extends Controller
             ->map(fn (Product $product): array => $this->productCard($product))
             ->values();
 
-        $accounts = $game->gameAccounts()
-            ->whereIn('status', [AccountStatus::Available, AccountStatus::Sold])
-            ->orderByRaw("status = 'sold'")
-            ->orderBy('price')
-            ->get()
-            ->map(fn (GameAccount $account): array => $this->accountCard($account))
-            ->values();
+        $accounts = $this->paginatedAccounts(
+            GameAccount::query()
+                ->whereBelongsTo($game)
+                ->whereIn('status', [AccountStatus::Available, AccountStatus::Sold])
+                ->orderByRaw("status = 'sold'")
+                ->orderBy('price')
+                ->orderBy('id'),
+            fn (GameAccount $account): array => $this->accountCard($account),
+        );
 
         return Inertia::render('Game', [
             'game' => [
@@ -174,7 +196,7 @@ class StorefrontController extends Controller
                 'zoneIdLabel' => $game->zone_id_label,
             ],
             'products' => $products,
-            'accounts' => $accounts,
+            'accounts' => [...$accounts, 'available' => $game->gameAccounts()->where('status', AccountStatus::Available)->count()],
             // Closure: Duitku hanya dipanggil saat pembeli memilih item (partial reload ?product=ID).
             'paymentChannels' => fn (): array => $this->paymentChannels($game, $request->integer('product'), $duitku),
             'checkoutUrl' => route('checkout.store', $game),
@@ -374,7 +396,36 @@ class StorefrontController extends Controller
             ->whereIn('status', [AccountStatus::Available, AccountStatus::Sold])
             ->with('game')
             ->orderByRaw("status = 'sold'")
-            ->orderBy('price');
+            ->orderBy('price')
+            ->orderBy('id');
+    }
+
+    /**
+     * Satu halaman akun (`?halaman=N`) dengan bentuk props yang sama dengan riwayat pesanan. Halaman di luar
+     * batas (tautan lama, atau akun dinonaktifkan) diganti halaman terakhir, bukan daftar kosong.
+     *
+     * @param  Builder<GameAccount>  $query  harus punya urutan deterministik (ada tie-breaker `id`)
+     * @param  callable(GameAccount): array<string, mixed>  $toArray
+     * @return array{data: Collection<int, array<string, mixed>>, currentPage: int, lastPage: int, total: int, prevUrl: ?string, nextUrl: ?string}
+     */
+    private function paginatedAccounts(Builder $query, callable $toArray): array
+    {
+        $page = $query->paginate(self::ACCOUNTS_PER_PAGE, pageName: 'halaman');
+
+        if ($page->currentPage() > $page->lastPage()) {
+            $page = $query->paginate(self::ACCOUNTS_PER_PAGE, pageName: 'halaman', page: $page->lastPage());
+        }
+
+        $page->withQueryString();
+
+        return [
+            'data' => $page->getCollection()->map($toArray)->values(),
+            'currentPage' => $page->currentPage(),
+            'lastPage' => $page->lastPage(),
+            'total' => $page->total(),
+            'prevUrl' => $page->previousPageUrl(),
+            'nextUrl' => $page->nextPageUrl(),
+        ];
     }
 
     /**
