@@ -43,8 +43,8 @@ services:
     depends_on:
       mysql:
         condition: service_healthy
-      redis:
-        condition: service_healthy
+      # redis:
+      #   condition: service_healthy
 
   nginx:
     build:
@@ -99,14 +99,14 @@ services:
   queue:
     <<: *app-service
     user: www-data
-    command: ["php", "artisan", "queue:work", "redis", "--sleep=3", "--tries=3", "--timeout=90", "--max-time=3600"]
+    command: ["php", "artisan", "queue:work", "database", "--sleep=3", "--tries=3", "--timeout=60", "--max-time=3600"]
     depends_on:
       app:
         condition: service_healthy
       mysql:
         condition: service_healthy
-      redis:
-        condition: service_healthy
+      # redis:
+      #   condition: service_healthy
 
   scheduler:
     <<: *app-service
@@ -117,8 +117,8 @@ services:
         condition: service_healthy
       mysql:
         condition: service_healthy
-      redis:
-        condition: service_healthy
+      # redis:
+      #   condition: service_healthy
 
 volumes:
   mysql_data:
