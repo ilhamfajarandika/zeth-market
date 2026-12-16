@@ -22,7 +22,6 @@ Route::controller(StorefrontController::class)->group(function () {
 Route::get('/cari', [StorefrontController::class, 'search'])
     ->middleware('throttle:60,1')
     ->name('search');
-Route::get('/member', MemberController::class)->name('member.index');
 
 // Throttle: setiap checkout membuat transaksi Duitku.
 Route::post('/game/{game}/checkout', [CheckoutController::class, 'store'])
