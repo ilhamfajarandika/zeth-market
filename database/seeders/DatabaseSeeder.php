@@ -2,6 +2,8 @@
 
 namespace Database\Seeders;
 
+use App\Enums\AccountStatus;
+use App\Enums\UserRole;
 use App\Models\Category;
 use App\Models\Game;
 use App\Models\GameAccount;
@@ -9,6 +11,8 @@ use App\Models\Product;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class DatabaseSeeder extends Seeder
 {
@@ -19,14 +23,31 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        User::factory()->admin()->create([
-            'name' => 'Admin',
-            'email' => 'admin@example.com',
-        ]);
+        // Gunakan query model langsung (tanpa factory/Faker) agar db:seed tetap berjalan di image production (--no-dev).
+        $admin = User::query()->firstOrNew(['email' => 'admin@example.com']);
 
-        $mobile = Category::factory()->create(['name' => 'Mobile Game', 'slug' => 'mobile-game', 'sort' => 1]);
-        $pc = Category::factory()->create(['name' => 'PC Game', 'slug' => 'pc-game', 'sort' => 2]);
-        $voucher = Category::factory()->create(['name' => 'Voucher', 'slug' => 'voucher', 'sort' => 3]);
+        if (! $admin->exists) {
+            $admin->forceFill([
+                'name' => 'Admin',
+                'email_verified_at' => now(),
+                'password' => Hash::make('password'),
+                'remember_token' => Str::random(10),
+                'role' => UserRole::Admin,
+            ])->save();
+        }
+
+        $mobile = Category::query()->updateOrCreate(
+            ['slug' => 'mobile-game'],
+            ['name' => 'Mobile Game', 'sort' => 1, 'is_active' => true],
+        );
+        $pc = Category::query()->updateOrCreate(
+            ['slug' => 'pc-game'],
+            ['name' => 'PC Game', 'sort' => 2, 'is_active' => true],
+        );
+        $voucher = Category::query()->updateOrCreate(
+            ['slug' => 'voucher'],
+            ['name' => 'Voucher', 'sort' => 3, 'is_active' => true],
+        );
 
         $games = [
             // Mobile Games
@@ -331,30 +352,55 @@ class DatabaseSeeder extends Seeder
         ];
 
         foreach ($games as $item) {
-            $factory = Game::factory();
+            $withZone = $item['with_zone'] ?? false;
 
-            if ($item['with_zone'] ?? false) {
-                $factory = $factory->withZone();
-            }
+            $attributes = array_merge([
+                'category_id' => $item['category']->id,
+                'requires_zone_id' => $withZone,
+                'user_id_label' => 'User ID',
+                'user_id_regex' => '^\d{6,12}$',
+                'zone_id_label' => $withZone ? 'Zone ID' : null,
+                'zone_id_regex' => $withZone ? '^\d{3,6}$' : null,
+                'is_active' => true,
+                'is_popular' => false,
+                'sort' => 0,
+            ], $item['attributes']);
 
-            $game = $factory->for($item['category'])->create($item['attributes']);
+            $slug = $attributes['slug'];
+            unset($attributes['slug']);
+
+            $game = Game::query()->updateOrCreate(['slug' => $slug], $attributes);
 
             foreach ($item['products'] as [$name, $sku, $basePrice]) {
-                Product::factory()->for($game)->create([
-                    'name' => $name,
-                    'group' => $item['group'],
-                    'supplier_sku' => $sku,
-                    'base_price' => $basePrice,
-                    'price' => (int) round($basePrice * 1.05),
-                ]);
+                Product::query()->updateOrCreate(
+                    ['supplier' => 'melo', 'supplier_sku' => $sku],
+                    [
+                        'game_id' => $game->id,
+                        'name' => $name,
+                        'group' => $item['group'],
+                        'base_price' => $basePrice,
+                        'price' => (int) round($basePrice * 1.05),
+                        'is_active' => true,
+                        'is_flash_sale' => false,
+                    ],
+                );
             }
 
-            if (isset($item['account'])) {
+            if (isset($item['account']) && $game->gameAccounts()->doesntExist()) {
                 [$accountName, , $price, $stockCount] = $item['account'];
-                GameAccount::factory()->count($stockCount)->for($game)->create([
-                    'name' => $accountName,
-                    'price' => $price,
-                ]);
+                $tiers = ['Epic', 'Legend', 'Mythic'];
+
+                for ($i = 0; $i < $stockCount; $i++) {
+                    $tier = $tiers[$i % count($tiers)];
+
+                    GameAccount::query()->create([
+                        'game_id' => $game->id,
+                        'name' => $accountName,
+                        'price' => $price,
+                        'public_info' => sprintf('Rank %s, %d skin', $tier, 50 + ($i * 40)),
+                        'status' => AccountStatus::Available,
+                    ]);
+                }
             }
         }
 
