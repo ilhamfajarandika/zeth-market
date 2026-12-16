@@ -1,0 +1,93 @@
+name: Deploy to VPS
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy via SSH
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      VPS_HOST: ${{ secrets.VPS_HOST }}
+      VPS_USER: ${{ secrets.VPS_USER }}
+      VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+      VPS_PORT: ${{ secrets.VPS_PORT }}
+      VPS_APP_DIR: ${{ secrets.VPS_APP_DIR }}
+      VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+    steps:
+      - name: Validate required secrets
+        run: |
+          missing=0
+          for var in VPS_HOST VPS_USER VPS_SSH_KEY; do
+            if [ -z "${!var:-}" ]; then
+              echo "::error::GitHub Secret '$var' belum diisi di Settings > Secrets and variables > Actions."
+              missing=1
+            fi
+          done
+          if [ "$missing" -ne 0 ]; then
+            exit 1
+          fi
+
+      - name: Configure SSH client
+        run: |
+          port="${VPS_PORT:-22}"
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+
+          if [ -n "${VPS_KNOWN_HOSTS:-}" ]; then
+            printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else
+            ssh-keyscan -p "$port" -H "$VPS_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          fi
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: Deploy application on VPS
+        run: |
+          port="${VPS_PORT:-22}"
+          app_dir="${VPS_APP_DIR:-/var/www/topup-game}"
+          printf -v escaped_dir '%q' "$app_dir"
+
+          ssh -i ~/.ssh/deploy_key \
+            -p "$port" \
+            -o BatchMode=yes \
+            -o ConnectTimeout=15 \
+            -o ServerAliveInterval=30 \
+            -o ServerAliveCountMax=6 \
+            "${VPS_USER}@${VPS_HOST}" \
+            "bash -s -- ${escaped_dir}" << 'EOF'
+          set -euo pipefail
+
+          APP_DIR="$1"
+          cd "$APP_DIR"
+
+          if [ ! -f .env ]; then
+            echo "Error: file .env tidak ditemukan di $APP_DIR" >&2
+            exit 1
+          fi
+
+          git fetch origin +refs/heads/main:refs/remotes/origin/main
+          git checkout -f -B main refs/remotes/origin/main
+
+          docker compose up -d --build --remove-orphans
+          docker compose exec -T app php artisan migrate --force
+          docker compose restart queue scheduler
+          docker image prune -f
+          docker compose ps
+          EOF
+
+      - name: Clean up SSH key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key ~/.ssh/known_hosts

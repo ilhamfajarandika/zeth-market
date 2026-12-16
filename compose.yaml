@@ -19,14 +19,14 @@ x-app-service: &app-service
     DB_USERNAME: ${DOCKER_DB_USERNAME:-topup}
     DB_PASSWORD: ${DOCKER_DB_PASSWORD:-topup_local_password}
 
-    CACHE_STORE: redis
-    SESSION_DRIVER: redis
-    QUEUE_CONNECTION: redis
+    CACHE_STORE: database
+    SESSION_DRIVER: database
+    QUEUE_CONNECTION: database
 
-    REDIS_CLIENT: phpredis
-    REDIS_HOST: redis
-    REDIS_PORT: 6379
-    REDIS_PASSWORD: ${DOCKER_REDIS_PASSWORD:-null}
+    # REDIS_CLIENT: phpredis
+    # REDIS_HOST: redis
+    # REDIS_PORT: 6379
+    # REDIS_PASSWORD: ${DOCKER_REDIS_PASSWORD:-null}
   volumes:
     - storage_public:/var/www/html/storage/app/public
   restart: unless-stopped
@@ -84,17 +84,17 @@ services:
       start_period: 20s
     restart: unless-stopped
 
-  redis:
-    image: redis:7-alpine
-    command: redis-server --appendonly yes
-    volumes:
-      - redis_data:/data
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 5s
-      timeout: 3s
-      retries: 10
-    restart: unless-stopped
+  # redis:
+  #   image: redis:7-alpine
+  #   command: redis-server --appendonly yes
+  #   volumes:
+  #     - redis_data:/data
+  #   healthcheck:
+  #     test: ["CMD", "redis-cli", "ping"]
+  #     interval: 5s
+  #     timeout: 3s
+  #     retries: 10
+  #   restart: unless-stopped
 
   queue:
     <<: *app-service
@@ -122,5 +122,5 @@ services:
 
 volumes:
   mysql_data:
-  redis_data:
+  # redis_data:
   storage_public:
