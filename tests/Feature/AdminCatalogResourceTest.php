@@ -26,6 +26,7 @@ use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\Testing\TestAction;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -534,15 +535,62 @@ class AdminCatalogResourceTest extends TestCase
         $this->assertDatabaseHas('game_accounts', ['game_id' => $game->id, 'name' => 'Akun Mythic', 'price' => 350000, 'status' => 'disabled', 'sold_at' => null]);
     }
 
-    public function test_account_images_field_marks_the_first_photo_as_thumbnail(): void
+    public function test_account_form_has_separate_thumbnail_and_extra_photos_fields(): void
     {
         Livewire::test(CreateGameAccount::class)
-            ->assertSeeHtml('account-images-upload');
+            ->assertFormFieldExists('thumbnail', fn (FileUpload $field): bool => ! $field->isMultiple())
+            ->assertFormFieldExists('gallery', fn (FileUpload $field): bool => $field->isMultiple() && $field->shouldAppendFiles() && $field->getMaxFiles() === 4)
+            ->assertFormFieldDoesNotExist('images');
+    }
 
-        $this->actingAs(User::factory()->admin()->create())
-            ->get('/'.config('app.admin_path').'/game-accounts/create')
-            ->assertSee('.account-images-upload .filepond--list > .filepond--item:first-child::before', false)
-            ->assertSee("content: 'Thumbnail'", false);
+    public function test_account_thumbnail_is_saved_as_first_image_before_extra_photos(): void
+    {
+        Storage::fake('public');
+        $game = Game::factory()->create();
+
+        Livewire::test(CreateGameAccount::class)
+            ->fillForm([
+                'game_id' => $game->id,
+                'name' => 'Akun Mythic',
+                'price' => 350000,
+                'status' => AccountStatus::Available->value,
+                'gallery' => [UploadedFile::fake()->image('b.png', 100, 100), UploadedFile::fake()->image('c.png', 100, 100)],
+                'thumbnail' => UploadedFile::fake()->image('a.png', 320, 200),
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $account = GameAccount::query()->where('name', 'Akun Mythic')->firstOrFail();
+
+        $this->assertCount(3, $account->images);
+        $this->assertSame(320, getimagesizefromstring(Storage::disk('public')->get($account->images[0]))[0]);
+        $this->assertSame(100, getimagesizefromstring(Storage::disk('public')->get($account->images[1]))[0]);
+    }
+
+    public function test_editing_account_keeps_image_order_and_removing_thumbnail_promotes_next_photo(): void
+    {
+        Storage::fake('public');
+        $paths = ['game-accounts/images/a.webp', 'game-accounts/images/b.webp', 'game-accounts/images/c.webp'];
+
+        foreach ($paths as $path) {
+            Storage::disk('public')->put($path, 'webp');
+        }
+
+        $account = GameAccount::factory()->create(['images' => $paths]);
+
+        Livewire::test(EditGameAccount::class, ['record' => $account->getRouteKey()])
+            ->fillForm(['name' => 'Nama Baru'])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame($paths, $account->refresh()->images);
+
+        Livewire::test(EditGameAccount::class, ['record' => $account->getRouteKey()])
+            ->fillForm(['thumbnail' => null])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame([$paths[1], $paths[2]], $account->refresh()->images);
     }
 
     public function test_admin_can_set_account_price_before_discount(): void
@@ -634,7 +682,8 @@ class AdminCatalogResourceTest extends TestCase
                 'name' => 'Akun Mythic',
                 'price' => 350000,
                 'status' => AccountStatus::Available->value,
-                'images' => [UploadedFile::fake()->image('a.png', 300, 300), UploadedFile::fake()->image('b.jpg', 300, 300)],
+                'thumbnail' => UploadedFile::fake()->image('a.png', 300, 300),
+                'gallery' => [UploadedFile::fake()->image('b.jpg', 300, 300)],
             ])
             ->call('create')
             ->assertHasNoFormErrors();
@@ -651,7 +700,7 @@ class AdminCatalogResourceTest extends TestCase
         }
     }
 
-    public function test_account_images_are_limited_to_five(): void
+    public function test_account_extra_photos_are_limited_to_four(): void
     {
         Storage::fake('public');
         $game = Game::factory()->create();
@@ -662,10 +711,10 @@ class AdminCatalogResourceTest extends TestCase
                 'name' => 'Akun Mythic',
                 'price' => 350000,
                 'status' => AccountStatus::Available->value,
-                'images' => array_map(fn (int $number): UploadedFile => UploadedFile::fake()->image("img{$number}.png", 100, 100), range(1, 6)),
+                'gallery' => array_map(fn (int $number): UploadedFile => UploadedFile::fake()->image("img{$number}.png", 100, 100), range(1, 5)),
             ])
             ->call('create')
-            ->assertHasFormErrors(['images']);
+            ->assertHasFormErrors(['gallery']);
 
         $this->assertDatabaseMissing('game_accounts', ['name' => 'Akun Mythic']);
     }
@@ -687,7 +736,7 @@ class AdminCatalogResourceTest extends TestCase
                 'name' => 'Akun Mythic',
                 'price' => 350000,
                 'status' => AccountStatus::Available->value,
-                'images' => [UploadedFile::fake()->createWithContent('palette.png', $png)],
+                'thumbnail' => UploadedFile::fake()->createWithContent('palette.png', $png),
             ])
             ->call('create')
             ->assertHasNoFormErrors();
@@ -696,6 +745,48 @@ class AdminCatalogResourceTest extends TestCase
 
         Storage::disk('public')->assertExists($path);
         $this->assertSame('WEBP', substr(Storage::disk('public')->get($path), 8, 4));
+    }
+
+    public function test_account_image_wider_than_1200_px_is_stored_at_1200_px(): void
+    {
+        Storage::fake('public');
+        $game = Game::factory()->create();
+
+        Livewire::test(CreateGameAccount::class)
+            ->fillForm([
+                'game_id' => $game->id,
+                'name' => 'Akun Mythic',
+                'price' => 350000,
+                'status' => AccountStatus::Available->value,
+                'thumbnail' => UploadedFile::fake()->image('big.png', 2400, 1500),
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $path = GameAccount::query()->where('name', 'Akun Mythic')->firstOrFail()->images[0];
+
+        $this->assertSame(1200, imagesx(imagecreatefromstring(Storage::disk('public')->get($path))));
+    }
+
+    public function test_account_image_not_wider_than_1200_px_keeps_its_width(): void
+    {
+        Storage::fake('public');
+        $game = Game::factory()->create();
+
+        Livewire::test(CreateGameAccount::class)
+            ->fillForm([
+                'game_id' => $game->id,
+                'name' => 'Akun Mythic',
+                'price' => 350000,
+                'status' => AccountStatus::Available->value,
+                'thumbnail' => UploadedFile::fake()->image('small.png', 300, 200),
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $path = GameAccount::query()->where('name', 'Akun Mythic')->firstOrFail()->images[0];
+
+        $this->assertSame(300, imagesx(imagecreatefromstring(Storage::disk('public')->get($path))));
     }
 
     public function test_admin_can_switch_flash_sale_on_for_product_and_account(): void

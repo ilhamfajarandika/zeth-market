@@ -2,6 +2,7 @@
 import { Head, Link, router, useForm, useHttp, usePage } from '@inertiajs/vue3';
 import { computed, nextTick, shallowRef, useTemplateRef, watch } from 'vue';
 import GameCover from '../components/GameCover.vue';
+import PaginationNav from '../components/PaginationNav.vue';
 import BaseAlert from '../components/ui/BaseAlert.vue';
 import BaseBadge from '../components/ui/BaseBadge.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
@@ -12,10 +13,14 @@ import EmptyState from '../components/ui/EmptyState.vue';
 import AppLayout from '../layouts/AppLayout.vue';
 
 // Kontrak checkout: docs/TASK_DIVISION.md §3.4. Harga, fee, dan total dihitung server.
-const { game, products, accounts = [], paymentChannels, checkoutUrl, nicknameUrl } = defineProps({
+// `accounts` = satu halaman stok akun dari server (?halaman=N), bukan seluruh daftar.
+const { game, products, accounts, paymentChannels, checkoutUrl, nicknameUrl } = defineProps({
     game: { type: Object, required: true },
     products: { type: Array, required: true },
-    accounts: { type: Array, default: () => [] },
+    accounts: {
+        type: Object,
+        default: () => ({ data: [], currentPage: 1, lastPage: 1, total: 0, available: 0, prevUrl: null, nextUrl: null }),
+    },
     paymentChannels: { type: Array, default: () => [] },
     checkoutUrl: { type: String, required: true },
     // Null jika game tidak punya kode cek nickname Melo.
@@ -25,11 +30,11 @@ const { game, products, accounts = [], paymentChannels, checkoutUrl, nicknameUrl
 const page = usePage();
 
 const channelGroupOrder = ['QRIS', 'E-Wallet', 'Virtual Account', 'Lainnya'];
-const ALL_PRODUCT_GROUPS = 'all';
 
 const allProducts = products;
-const activeSection = shallowRef(products.length === 0 && accounts.length > 0 ? 'accounts' : 'topup');
-const activeProductGroup = shallowRef(ALL_PRODUCT_GROUPS);
+const activeSection = shallowRef((products.length === 0 && accounts.total > 0) || accounts.currentPage > 1 ? 'accounts' : 'topup');
+// Tab grup pilihan pembeli; null = belum memilih (lihat `currentProductGroup`).
+const activeProductGroup = shallowRef(null);
 
 const productGroupTabs = computed(() => {
     const counts = new Map();
@@ -46,18 +51,28 @@ const productGroupTabs = computed(() => {
         return [];
     }
 
-    return [
-        { key: ALL_PRODUCT_GROUPS, label: 'Semua', count: allProducts.length },
-        ...[...counts.entries()].map(([label, count]) => ({ key: label, label, count })),
-    ];
+    return [...counts.entries()].map(([label, count]) => ({ key: label, label, count }));
+});
+
+// Tidak ada tab "Semua": pilihan pembeli, lalu grup produk yang dipilih lewat ?product=, lalu tab pertama.
+const currentProductGroup = computed(() => {
+    const keys = productGroupTabs.value.map((tab) => tab.key);
+    const selectedGroup = (selectedProduct.value?.group ?? '').trim();
+
+    return [activeProductGroup.value, selectedGroup].find((key) => keys.includes(key)) ?? keys[0] ?? null;
 });
 
 const filteredProducts = computed(() => {
-    if (activeProductGroup.value === ALL_PRODUCT_GROUPS) {
+    if (currentProductGroup.value === null) {
         return allProducts;
     }
 
-    return allProducts.filter((product) => (product.group ?? '').trim() === activeProductGroup.value);
+    // Produk tanpa grup tetap tampil di semua tab supaya tetap bisa dibeli.
+    return allProducts.filter((product) => {
+        const label = (product.group ?? '').trim();
+
+        return label === '' || label === currentProductGroup.value;
+    });
 });
 
 const gameInitials = computed(() => game.name.slice(0, 2).toUpperCase());
@@ -84,14 +99,17 @@ function saveContact(contact) {
     }
 }
 
-const savedContact = loadSavedContact();
+// Browser hanya mengingat kontak tamu. Akun login memakai data akunnya, supaya nomornya tidak tertinggal di browser bersama.
+const isGuest = !page.props.auth.user;
+const savedContact = isGuest ? loadSavedContact() : {};
 
 const form = useForm({
     product_id: allProducts.some((product) => product.id === productFromUrl) ? productFromUrl : null,
     target_user_id: '',
     target_zone_id: '',
     email: savedContact.email ?? '',
-    whatsapp: (savedContact.whatsapp ?? '').replace(/\D/g, ''),
+    // Pelanggan yang login memakai WhatsApp akunnya; tetap bisa diganti di form.
+    whatsapp: (page.props.auth.user?.whatsapp ?? savedContact.whatsapp ?? '').replace(/\D/g, ''),
     payment_method: null,
     id_confirmed: savedContact.id_confirmed === true,
 });
@@ -108,7 +126,7 @@ watch(
 
 watch(
     () => [form.whatsapp, form.email, form.id_confirmed],
-    ([whatsapp, email, idConfirmed]) => saveContact({ whatsapp, email, id_confirmed: idConfirmed }),
+    ([whatsapp, email, idConfirmed]) => isGuest && saveContact({ whatsapp, email, id_confirmed: idConfirmed }),
 );
 
 // Pesan galat hilang begitu field diubah, tidak menunggu tombol Beli ditekan lagi.
@@ -125,9 +143,15 @@ const selectedProduct = computed(() => allProducts.find((product) => product.id 
 
 const selectedChannel = computed(() => paymentChannels.find((channel) => channel.code === form.payment_method) ?? null);
 
+// shortcut: hanya tampilan (checkout server masih menerima kode lain); hapus daftar ini setelah debug pembayaran selesai.
+const debugChannelCodes = ['SP', 'SA', 'DA']; // ShopeePay QRIS, ShopeePay App, DANA
+
 const channelGroups = computed(() =>
     channelGroupOrder
-        .map((label) => ({ label, channels: paymentChannels.filter((channel) => channel.group === label) }))
+        .map((label) => ({
+            label,
+            channels: paymentChannels.filter((channel) => channel.group === label && debugChannelCodes.includes(channel.code)),
+        }))
         .filter((group) => group.channels.length > 0),
 );
 
@@ -232,9 +256,14 @@ function productCardClass(product) {
         : 'border-border bg-ground hover:border-brand/50';
 }
 
-function channelCardClass(channel) {
-    return form.payment_method === channel.code
-        ? 'border-brand bg-brand/10'
+// QRIS jadi pilihan utama: kartu emas (token warning) dan selalu satu baris penuh.
+function channelCardClass(channel, isFeatured) {
+    if (form.payment_method === channel.code) {
+        return 'border-brand bg-brand/10';
+    }
+
+    return isFeatured
+        ? 'border-warning/60 bg-warning/10 hover:border-warning'
         : 'border-border bg-ground hover:border-brand/50';
 }
 </script>
@@ -269,7 +298,7 @@ function channelCardClass(channel) {
             </div>
         </section>
 
-        <div v-if="accounts.length" class="mt-6 flex flex-wrap gap-2" role="tablist" aria-label="Kategori layanan game">
+        <div v-if="accounts.total" class="mt-6 flex flex-wrap gap-2" role="tablist" aria-label="Kategori layanan game">
             <button
                 type="button"
                 role="tab"
@@ -298,7 +327,7 @@ function channelCardClass(channel) {
                 @click="activeSection = 'accounts'"
             >
                 <span>Stok Akun</span>
-                <span class="rounded-sm bg-ground/35 px-1.5 py-0.5 text-[10px]">{{ accounts.length }}</span>
+                <span class="rounded-sm bg-ground/35 px-1.5 py-0.5 text-[10px]">{{ accounts.total }}</span>
             </button>
         </div>
 
@@ -336,10 +365,10 @@ function channelCardClass(channel) {
                                 v-for="tab in productGroupTabs"
                                 :key="tab.key"
                                 type="button"
-                                :aria-pressed="activeProductGroup === tab.key"
+                                :aria-pressed="currentProductGroup === tab.key"
                                 class="focus-ring min-h-10 cursor-pointer rounded-md border px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.1em] transition-colors"
                                 :class="
-                                    activeProductGroup === tab.key
+                                    currentProductGroup === tab.key
                                         ? 'border-brand bg-brand font-semibold text-text'
                                         : 'border-border bg-ground text-muted hover:border-brand/50 hover:text-text'
                                 "
@@ -390,30 +419,38 @@ function channelCardClass(channel) {
                     <p v-if="!selectedProduct" class="text-sm text-muted">Pilih item dulu untuk melihat metode
                         pembayaran dan biayanya.
                     </p>
-                    <p v-else-if="isLoadingChannels" class="text-sm text-muted" role="status">Memuat metode pembayaran…
-                    </p>
+                    <div v-else-if="isLoadingChannels" class="grid animate-fade gap-3 sm:grid-cols-2" role="status">
+                        <span class="h-[90px] animate-pulse rounded-lg border border-border bg-surface-raised sm:col-span-2"></span>
+                        <span class="h-[90px] animate-pulse rounded-lg border border-border bg-surface-raised"></span>
+                        <span class="h-[90px] animate-pulse rounded-lg border border-border bg-surface-raised"></span>
+                        <span class="sr-only">Memuat metode pembayaran…</span>
+                    </div>
                     <BaseAlert v-else-if="!channelGroups.length" variant="warning">
                         Metode pembayaran belum tersedia. Coba pilih item lagi beberapa saat lagi.
                     </BaseAlert>
                     <template v-else>
                         <div v-for="(group, groupIndex) in channelGroups" :key="group.label"
-                            :class="{ 'mt-4': groupIndex > 0 }">
+                            class="animate-fade" :class="{ 'mt-4': groupIndex > 0 }">
                             <h3 class="mb-2 font-mono text-[10px] uppercase tracking-[0.16em] text-muted">{{ group.label
                                 }}</h3>
-                            <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                            <div class="grid gap-3" :class="group.label === 'QRIS' ? 'grid-cols-1' : 'sm:grid-cols-2'">
                                 <button v-for="channel in group.channels" :key="channel.code" type="button"
                                     :aria-pressed="form.payment_method === channel.code"
-                                    class="focus-ring flex min-w-0 cursor-pointer items-center gap-2 rounded-md border px-2.5 py-2 text-left transition-colors"
-                                    :class="channelCardClass(channel)" @click="selectChannel(channel)">
-                                    <span class="grid h-6 w-10 shrink-0 place-items-center rounded-sm bg-white">
+                                    class="focus-ring flex min-w-0 cursor-pointer items-center gap-4 rounded-lg border p-4 text-left transition-colors"
+                                    :class="channelCardClass(channel, group.label === 'QRIS')"
+                                    @click="selectChannel(channel)">
+                                    <span class="grid h-14 w-24 shrink-0 place-items-center rounded-md bg-white">
                                         <img v-if="channel.iconUrl" :src="channel.iconUrl" alt="" loading="lazy"
-                                            class="max-h-4 max-w-9 object-contain" />
-                                        <span v-else class="font-mono text-[9px] font-bold text-ground">{{ channel.code
+                                            class="max-h-9 max-w-20 object-contain" />
+                                        <span v-else class="font-mono text-xs font-bold text-ground">{{ channel.code
                                             }}</span>
                                     </span>
-                                    <span class="min-w-0 flex-1 truncate text-xs font-medium text-text"
-                                        :title="channel.name">{{ channel.name }}</span>
-                                    <span class="shrink-0 font-mono text-[11px] text-muted">+{{ channel.fee }}</span>
+                                    <span class="min-w-0 flex-1">
+                                        <span class="block truncate text-sm font-bold text-text sm:text-base"
+                                            :title="channel.name">{{ channel.name }}</span>
+                                        <BaseBadge v-if="group.label === 'QRIS'" variant="warning" class="mt-1.5">
+                                            Rekomendasi</BaseBadge>
+                                    </span>
                                 </button>
                             </div>
                         </div>
@@ -498,16 +535,16 @@ function channelCardClass(channel) {
             </div>
         </form>
 
-        <section v-if="accounts.length && activeSection === 'accounts'" class="mt-6" aria-labelledby="game-accounts-title">
+        <section v-if="accounts.total && activeSection === 'accounts'" class="mt-6" aria-labelledby="game-accounts-title">
             <div class="mb-4 border-l-2 border-brand pl-3">
                 <p class="font-mono text-[10px] uppercase tracking-[0.18em] text-brand-highlight">Stok Akun Toko</p>
                 <h2 id="game-accounts-title" class="font-display text-xl font-bold tracking-tight">Stok Akun {{ game.name }}</h2>
-                <p class="mt-0.5 text-xs text-muted">{{ accounts.length }} akun tersedia · Pembelian dibantu admin via WhatsApp</p>
+                <p class="mt-0.5 text-xs text-muted">{{ accounts.available }} akun tersedia · Pembelian dibantu admin via WhatsApp</p>
             </div>
 
             <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 <article
-                    v-for="(account, index) in accounts"
+                    v-for="(account, index) in accounts.data"
                     :key="account.id"
                     :style="{ '--i': Math.min(index, 9) }"
                     class="stagger animate-enter flex flex-col overflow-hidden rounded-lg border border-border bg-surface transition-colors hover:border-brand-highlight"
@@ -520,11 +557,15 @@ function channelCardClass(channel) {
                             loading="lazy"
                             decoding="async"
                             class="size-full object-cover"
+                            :class="{ 'opacity-40 grayscale': account.isSold }"
                         />
                         <div v-else class="grid size-full place-items-center font-display text-3xl font-bold text-text/70" aria-hidden="true">
                             {{ gameInitials }}
                         </div>
-                        <BaseBadge v-if="account.isFlashSale || account.discountPercent" variant="brand" class="absolute top-2.5 right-2.5 bg-ground/85">
+                        <span v-if="account.isSold" class="absolute inset-0 grid place-items-center">
+                            <span class="-rotate-6 rounded-md border-2 border-danger bg-ground/80 px-4 py-1.5 font-display text-lg font-bold tracking-[0.2em] text-danger">SOLD OUT</span>
+                        </span>
+                        <BaseBadge v-else-if="account.isFlashSale || account.discountPercent" variant="brand" class="absolute top-2.5 right-2.5 bg-ground/85">
                             {{ [account.isFlashSale ? 'Flash' : null, account.discountPercent ? `-${account.discountPercent}%` : null].filter(Boolean).join(' ') }}
                         </BaseBadge>
                     </div>
@@ -541,7 +582,7 @@ function channelCardClass(channel) {
                         <div class="flex items-center justify-between gap-2 border-t border-border pt-3">
                             <div>
                                 <p v-if="account.strikePrice" class="font-mono text-[11px] text-muted line-through">{{ account.strikePrice }}</p>
-                                <p class="font-mono text-base font-bold text-price">{{ account.price }}</p>
+                                <p class="font-mono text-base font-bold" :class="account.isSold ? 'text-muted' : 'text-price'">{{ account.price }}</p>
                             </div>
                             <a
                                 v-if="account.whatsappUrl"
@@ -552,11 +593,14 @@ function channelCardClass(channel) {
                             >
                                 Beli via WhatsApp
                             </a>
+                            <BaseBadge v-else-if="account.isSold" variant="danger">Sold Out</BaseBadge>
                             <BaseBadge v-else variant="success">Tersedia</BaseBadge>
                         </div>
                     </div>
                 </article>
             </div>
+
+            <PaginationNav :page="accounts" :only="['accounts']" label="Halaman stok akun" />
         </section>
 
         <dialog id="nickname-dialog" ref="nicknameDialog" closedby="any" aria-labelledby="nickname-dialog-title"
@@ -590,6 +634,10 @@ function channelCardClass(channel) {
                     <div class="flex justify-between gap-4">
                         <dt class="text-muted">Metode</dt>
                         <dd class="text-right">{{ selectedChannel?.name }}</dd>
+                    </div>
+                    <div class="flex justify-between gap-4">
+                        <dt class="text-muted">Biaya admin</dt>
+                        <dd class="text-right font-mono">{{ selectedChannel?.fee ?? '-' }}</dd>
                     </div>
                     <div class="flex justify-between gap-4 border-t border-border pt-2.5">
                         <dt class="font-medium">Total</dt>

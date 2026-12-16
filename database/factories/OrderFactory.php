@@ -26,6 +26,8 @@ class OrderFactory extends Factory
             'product_id' => Product::factory(),
             'game_id' => fn (array $attributes) => Product::find($attributes['product_id'])->game_id,
             'product_name' => fn (array $attributes) => Product::find($attributes['product_id'])->name,
+            'supplier' => fn (array $attributes) => Product::find($attributes['product_id'])->supplier,
+            'supplier_sku' => fn (array $attributes) => Product::find($attributes['product_id'])->supplier_sku,
             'target_user_id' => (string) fake()->numberBetween(100000000, 999999999),
             'email' => fake()->safeEmail(),
             'whatsapp' => '08'.fake()->numerify('##########'),

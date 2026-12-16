@@ -60,7 +60,7 @@ class HandlePaymentCallback implements ShouldQueue
                     'payment_reference' => $this->payload['reference'] ?? $order->payment_reference,
                 ]);
 
-                SendTopupToMelo::dispatch($order)->afterCommit();
+                SendTopupToSupplier::dispatch($order)->afterCommit();
             } elseif (($this->payload['resultCode'] ?? null) === '02') {
                 $order->update(['status' => OrderStatus::Failed]);
             } else {

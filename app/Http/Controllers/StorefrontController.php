@@ -14,9 +14,13 @@ use App\Models\Product;
 use App\Services\Payment\DuitkuService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Number;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -27,13 +31,11 @@ use Inertia\Response;
  */
 class StorefrontController extends Controller
 {
+    /** Akun per halaman di daftar lengkap (/akun dan halaman game); kelipatan 2 dan 3 untuk kisi 2/3 kolom. */
+    private const ACCOUNTS_PER_PAGE = 12;
+
     public function home(): Response
     {
-        $categories = Category::query()
-            ->active()
-            ->with(['games' => fn ($query) => $query->active()])
-            ->get();
-
         $banners = Banner::query()
             ->active()
             ->get()
@@ -90,44 +92,66 @@ class StorefrontController extends Controller
                 'url' => route('account.show', $account),
             ]);
 
+        // Beranda: 5 akun tersedia terbaru, akun terjual tidak tampil di sini (daftar lengkap di /akun).
         $availableAccounts = GameAccount::query()
             ->where('status', AccountStatus::Available)
             ->with('game')
-            ->orderBy('price')
-            ->limit(8)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->limit(5)
             ->get()
-            ->map(function (GameAccount $account): array {
-                $images = $this->accountImageUrls($account);
-
-                return [
-                    'id' => $account->id,
-                    'name' => $account->name,
-                    'gameName' => $account->game->name,
-                    'gameThumbnailUrl' => $account->game->thumbnail ? Storage::disk('public')->url($account->game->thumbnail) : null,
-                    'photoUrl' => $images[0] ?? null,
-                    ...$this->accountPrices($account),
-                    'publicInfo' => $account->publicInfoText(),
-                    'url' => route('account.show', $account),
-                    'whatsappUrl' => $this->accountWhatsappUrl($account),
-                ];
-            })
+            ->map(fn (GameAccount $account): array => $this->accountListing($account))
             ->values();
 
         return Inertia::render('Home', [
             'banners' => $banners,
-            'categories' => $categories->map(fn (Category $category): array => [
-                'slug' => $category->slug,
-                'name' => $category->name,
-                'games' => $category->games->map(fn (Game $game): array => $this->gameSummary($game))->values(),
-            ])->values(),
+            'categories' => $this->categoryProps(),
             'flashSaleItems' => $flashSaleProducts->concat($flashSaleAccounts)->values(),
             'availableAccounts' => $availableAccounts,
         ]);
     }
 
+    /**
+     * Halaman khusus semua game top up (bagian "Top Up Game" di beranda).
+     */
+    public function games(): Response
+    {
+        return Inertia::render('Games', ['categories' => $this->categoryProps()]);
+    }
+
+    /**
+     * Halaman khusus semua stok akun (beranda hanya memuat 5 terbaru), dipaginasi di server. Akun terjual ikut
+     * tampil, bertanda Sold Out. `?game={slug}` memfilter per game, `?halaman=N` pindah halaman.
+     */
+    public function accounts(Request $request): Response
+    {
+        $games = Game::query()
+            ->withCount([
+                'gameAccounts as listed_count' => fn (Builder $accounts) => $accounts->whereIn('status', [AccountStatus::Available, AccountStatus::Sold]),
+                'gameAccounts as available_count' => fn (Builder $accounts) => $accounts->where('status', AccountStatus::Available),
+            ])
+            ->orderBy('name')
+            ->get()
+            ->filter(fn (Game $game): bool => $game->listed_count > 0)
+            ->values();
+
+        $activeGame = $games->firstWhere('slug', $request->query('game'));
+
+        return Inertia::render('Accounts', [
+            'accounts' => $this->paginatedAccounts(
+                $this->listedAccounts()->when($activeGame, fn (Builder $query) => $query->whereBelongsTo($activeGame)),
+                fn (GameAccount $account): array => $this->accountListing($account),
+            ),
+            'games' => $games->map(fn (Game $game): array => ['slug' => $game->slug, 'name' => $game->name, 'count' => $game->listed_count])->all(),
+            'activeGame' => $activeGame?->slug,
+            'totalCount' => $games->sum('listed_count'),
+            'availableCount' => $activeGame ? $activeGame->available_count : $games->sum('available_count'),
+        ]);
+    }
+
     public function account(GameAccount $gameAccount): Response
     {
-        abort_unless($gameAccount->status === AccountStatus::Available, 404);
+        abort_unless(in_array($gameAccount->status, [AccountStatus::Available, AccountStatus::Sold], true), 404);
 
         $gameAccount->load('game');
 
@@ -153,12 +177,15 @@ class StorefrontController extends Controller
             ->map(fn (Product $product): array => $this->productCard($product))
             ->values();
 
-        $accounts = $game->gameAccounts()
-            ->where('status', AccountStatus::Available)
-            ->orderBy('price')
-            ->get()
-            ->map(fn (GameAccount $account): array => $this->accountCard($account))
-            ->values();
+        $accounts = $this->paginatedAccounts(
+            GameAccount::query()
+                ->whereBelongsTo($game)
+                ->whereIn('status', [AccountStatus::Available, AccountStatus::Sold])
+                ->orderByRaw("status = 'sold'")
+                ->orderBy('price')
+                ->orderBy('id'),
+            fn (GameAccount $account): array => $this->accountCard($account),
+        );
 
         return Inertia::render('Game', [
             'game' => [
@@ -170,7 +197,7 @@ class StorefrontController extends Controller
                 'zoneIdLabel' => $game->zone_id_label,
             ],
             'products' => $products,
-            'accounts' => $accounts,
+            'accounts' => [...$accounts, 'available' => $game->gameAccounts()->where('status', AccountStatus::Available)->count()],
             // Closure: Duitku hanya dipanggil saat pembeli memilih item (partial reload ?product=ID).
             'paymentChannels' => fn (): array => $this->paymentChannels($game, $request->integer('product'), $duitku),
             'checkoutUrl' => route('checkout.store', $game),
@@ -266,6 +293,20 @@ class StorefrontController extends Controller
         return Inertia::render('CekPesanan');
     }
 
+    /**
+     * Invoice yang tidak ada kembali ke form dengan galat (bukan halaman 404), supaya salah ketik mudah dibetulkan.
+     */
+    public function findOrder(Request $request): RedirectResponse
+    {
+        $order = Order::query()->where('invoice', $request->string('invoice')->trim()->upper()->toString())->first();
+
+        if ($order === null) {
+            throw ValidationException::withMessages(['invoice' => 'Nomor invoice tidak ditemukan. Periksa lagi lalu coba kembali.']);
+        }
+
+        return to_route('invoice.show', $order);
+    }
+
     public function invoice(Order $order): Response
     {
         $order->load('game');
@@ -295,11 +336,119 @@ class StorefrontController extends Controller
                 'fee' => $this->rupiah($order->fee),
                 'total' => $this->rupiah($order->total),
                 'payment' => $order->status === OrderStatus::Pending
-                    ? ['code' => $order->payment_code, 'url' => $order->payment_url, 'qrImage' => DuitkuService::qrisImage($order)]
+                    ? [
+                        'code' => $order->payment_code,
+                        'url' => $order->payment_url,
+                        'qrImage' => DuitkuService::qrisImage($order),
+                        // Sisa detik dihitung di server (bukan jam perangkat); browser menghitung mundur dari angka ini.
+                        'secondsLeft' => $order->expired_at ? max(0, (int) now()->diffInSeconds($order->expired_at, absolute: false)) : null,
+                    ]
                     : null,
                 'serialNumber' => $isSuccessful ? $order->serial_number : null,
             ],
         ]);
+    }
+
+    /**
+     * Unduh QR QRIS sebagai PNG. Hanya selama order masih menunggu pembayaran, sama dengan tampilan di halaman invoice.
+     */
+    public function invoiceQris(Order $order): HttpResponse
+    {
+        $png = $order->status === OrderStatus::Pending ? DuitkuService::qrisPng($order) : null;
+
+        abort_if($png === null, 404);
+
+        return response($png, 200, [
+            'Content-Type' => 'image/png',
+            'Content-Disposition' => 'attachment; filename="QRIS-'.$order->invoice.'.png"',
+            'Cache-Control' => 'no-store',
+        ]);
+    }
+
+    /**
+     * Kategori aktif beserta game aktifnya, untuk beranda dan halaman semua game.
+     *
+     * @return list<array{slug: string, name: string, games: list<array<string, mixed>>}>
+     */
+    private function categoryProps(): array
+    {
+        return Category::query()
+            ->active()
+            ->with(['games' => fn ($query) => $query->active()])
+            ->get()
+            ->map(fn (Category $category): array => [
+                'slug' => $category->slug,
+                'name' => $category->name,
+                'games' => $category->games->map(fn (Game $game): array => $this->gameSummary($game))->values()->all(),
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Akun untuk daftar (beranda dan halaman semua akun). Relasi `game` harus sudah dimuat.
+     *
+     * @return array<string, mixed>
+     */
+    private function accountListing(GameAccount $account): array
+    {
+        $images = $this->accountImageUrls($account);
+
+        return [
+            'id' => $account->id,
+            'name' => $account->name,
+            'gameName' => $account->game->name,
+            'gameThumbnailUrl' => $account->game->thumbnail ? Storage::disk('public')->url($account->game->thumbnail) : null,
+            'photoUrl' => $images[0] ?? null,
+            ...$this->accountPrices($account),
+            'publicInfo' => $account->publicInfoText(),
+            'url' => route('account.show', $account),
+            'whatsappUrl' => $this->accountWhatsappUrl($account),
+        ];
+    }
+
+    /**
+     * Akun yang tampil di daftar: tersedia lebih dulu (termurah di atas), lalu yang terjual (Sold Out).
+     * Akun nonaktif tidak tampil. Halaman detailnya (preview) terbuka untuk akun tersedia dan terjual.
+     *
+     * @return Builder<GameAccount>
+     */
+    private function listedAccounts(): Builder
+    {
+        return GameAccount::query()
+            ->whereIn('status', [AccountStatus::Available, AccountStatus::Sold])
+            ->with('game')
+            ->orderByRaw("status = 'sold'")
+            ->orderBy('price')
+            ->orderBy('id');
+    }
+
+    /**
+     * Satu halaman akun (`?halaman=N`) dengan bentuk props yang sama dengan riwayat pesanan. Halaman di luar
+     * batas (tautan lama, atau akun dinonaktifkan) diganti halaman terakhir, bukan daftar kosong.
+     *
+     * @param  Builder<GameAccount>  $query  harus punya urutan deterministik (ada tie-breaker `id`)
+     * @param  callable(GameAccount): array<string, mixed>  $toArray
+     * @return array{data: Collection<int, array<string, mixed>>, currentPage: int, lastPage: int, total: int, prevUrl: ?string, nextUrl: ?string}
+     */
+    private function paginatedAccounts(Builder $query, callable $toArray): array
+    {
+        $page = $query->paginate(self::ACCOUNTS_PER_PAGE, pageName: 'halaman');
+
+        if ($page->currentPage() > $page->lastPage()) {
+            $page = $query->paginate(self::ACCOUNTS_PER_PAGE, pageName: 'halaman', page: $page->lastPage());
+        }
+
+        $page->withQueryString();
+
+        return [
+            'data' => $page->getCollection()->map($toArray)->values(),
+            'currentPage' => $page->currentPage(),
+            'lastPage' => $page->lastPage(),
+            'total' => $page->total(),
+            'prevUrl' => $page->previousPageUrl(),
+            'nextUrl' => $page->nextPageUrl(),
+        ];
     }
 
     /**
@@ -355,13 +504,14 @@ class StorefrontController extends Controller
     }
 
     /**
-     * @return array{price: string, strikePrice: ?string, discountPercent: ?int, isFlashSale: bool}
+     * @return array{price: string, strikePrice: ?string, discountPercent: ?int, isFlashSale: bool, isSold: bool}
      */
     private function accountPrices(GameAccount $account): array
     {
         $discountPercent = $account->discountPercent();
 
         return [
+            'isSold' => $account->status === AccountStatus::Sold,
             'price' => $this->rupiah($account->price),
             'strikePrice' => $discountPercent !== null ? $this->rupiah($account->strike_price) : null,
             'discountPercent' => $discountPercent,
@@ -373,7 +523,7 @@ class StorefrontController extends Controller
     {
         $digits = Contact::adminWhatsappDigits();
 
-        if ($digits === null) {
+        if ($digits === null || $account->status === AccountStatus::Sold) {
             return null;
         }
 

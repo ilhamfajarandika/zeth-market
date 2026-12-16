@@ -44,12 +44,32 @@ class GoogleLoginTest extends TestCase
 
     public function test_redirect_goes_to_google(): void
     {
-        config(['services.google.client_id' => 'test-client-id']);
+        config(['services.google.client_id' => 'test-client-id', 'services.google.client_secret' => 'test-secret']);
 
         $response = $this->get(route('login.google'));
 
         $response->assertRedirect();
         $this->assertStringStartsWith('https://accounts.google.com/', $response->headers->get('Location'));
+    }
+
+    public function test_google_button_is_shown_only_when_client_credentials_are_set(): void
+    {
+        foreach (['login', 'register'] as $page) {
+            config(['services.google.client_id' => 'test-client-id', 'services.google.client_secret' => 'test-secret']);
+            $this->get(route($page))->assertInertia(fn (Assert $inertia) => $inertia->where('googleEnabled', true));
+
+            foreach ([['', 'test-secret'], ['test-client-id', null], [null, null]] as [$clientId, $clientSecret]) {
+                config(['services.google.client_id' => $clientId, 'services.google.client_secret' => $clientSecret]);
+                $this->get(route($page))->assertInertia(fn (Assert $inertia) => $inertia->where('googleEnabled', false));
+            }
+        }
+    }
+
+    public function test_redirect_is_not_found_when_google_is_not_configured(): void
+    {
+        config(['services.google.client_id' => null, 'services.google.client_secret' => null]);
+
+        $this->get(route('login.google'))->assertNotFound();
     }
 
     public function test_new_google_user_must_fill_whatsapp_before_account_is_created(): void

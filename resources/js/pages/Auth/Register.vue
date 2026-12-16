@@ -7,6 +7,8 @@ import BaseCard from '../../components/ui/BaseCard.vue';
 import BaseInput from '../../components/ui/BaseInput.vue';
 import AppLayout from '../../layouts/AppLayout.vue';
 
+defineProps({ googleEnabled: { type: Boolean, default: false } });
+
 const form = useForm({
     name: '',
     email: '',
@@ -37,7 +39,7 @@ function submit() {
                     Simpan riwayat top up dan pembelian akun game dalam satu tempat.
                 </p>
 
-                <GoogleSignInButton />
+                <GoogleSignInButton v-if="googleEnabled" />
 
                 <form class="mt-4 flex flex-col gap-4" @submit.prevent="submit">
                     <BaseInput

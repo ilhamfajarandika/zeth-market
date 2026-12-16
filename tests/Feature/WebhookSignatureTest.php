@@ -30,7 +30,7 @@ class WebhookSignatureTest extends TestCase
         $payload = array_merge([
             'merchantCode' => 'D1234',
             'amount' => '20000',
-            'merchantOrderId' => 'INV123',
+            'merchantOrderId' => 'ZTH123',
             'productDetail' => 'Diamond',
             'additionalParam' => '',
             'paymentCode' => 'BK',
@@ -46,12 +46,12 @@ class WebhookSignatureTest extends TestCase
 
     public function test_duitku_callback_with_valid_signature_is_accepted_and_logged(): void
     {
-        $payload = $this->duitkuPayload(['signature' => hash_hmac('sha256', 'D1234'.'20000'.'INV123', 'duitku-key')]);
+        $payload = $this->duitkuPayload(['signature' => hash_hmac('sha256', 'D1234'.'20000'.'ZTH123', 'duitku-key')]);
 
         $response = $this->post(route('webhook.duitku'), $payload);
 
         $response->assertOk()->assertJson(['success' => true]);
-        $log = ApiLog::where('reference', 'INV123')->sole();
+        $log = ApiLog::where('reference', 'ZTH123')->sole();
         $this->assertTrue($log->signature_valid);
         $this->assertArrayNotHasKey('signature', $log->request);
     }
@@ -61,7 +61,7 @@ class WebhookSignatureTest extends TestCase
         $response = $this->post(route('webhook.duitku'), $this->duitkuPayload(['signature' => 'forged']));
 
         $response->assertForbidden();
-        $this->assertFalse(ApiLog::where('reference', 'INV123')->sole()->signature_valid);
+        $this->assertFalse(ApiLog::where('reference', 'ZTH123')->sole()->signature_valid);
     }
 
     public function test_duitku_callback_without_signature_is_rejected(): void
@@ -73,7 +73,7 @@ class WebhookSignatureTest extends TestCase
 
     public function test_duitku_callback_with_tampered_amount_is_rejected(): void
     {
-        $payload = $this->duitkuPayload(['signature' => hash_hmac('sha256', 'D1234'.'20000'.'INV123', 'duitku-key')]);
+        $payload = $this->duitkuPayload(['signature' => hash_hmac('sha256', 'D1234'.'20000'.'ZTH123', 'duitku-key')]);
         $payload['amount'] = '1000';
 
         $this->post(route('webhook.duitku'), $payload)->assertForbidden();
@@ -81,7 +81,7 @@ class WebhookSignatureTest extends TestCase
 
     public function test_duitku_callback_for_other_merchant_is_rejected(): void
     {
-        $payload = $this->duitkuPayload(['merchantCode' => 'D9999', 'signature' => hash_hmac('sha256', 'D9999'.'20000'.'INV123', 'duitku-key')]);
+        $payload = $this->duitkuPayload(['merchantCode' => 'D9999', 'signature' => hash_hmac('sha256', 'D9999'.'20000'.'ZTH123', 'duitku-key')]);
 
         $this->post(route('webhook.duitku'), $payload)->assertForbidden();
     }
@@ -90,14 +90,14 @@ class WebhookSignatureTest extends TestCase
     {
         config(['services.duitku.api_key' => null]);
 
-        $payload = $this->duitkuPayload(['signature' => hash_hmac('sha256', 'D1234'.'20000'.'INV123', '')]);
+        $payload = $this->duitkuPayload(['signature' => hash_hmac('sha256', 'D1234'.'20000'.'ZTH123', '')]);
 
         $this->post(route('webhook.duitku'), $payload)->assertForbidden();
     }
 
     public function test_melo_webhook_with_valid_signature_is_accepted(): void
     {
-        $body = json_encode(['buyer_trx_id' => 'INV456', 'status' => 'success']);
+        $body = json_encode(['buyer_trx_id' => 'ZTH456', 'status' => 'success']);
 
         $response = $this->call('POST', route('webhook.melo'), [], [], [], [
             'CONTENT_TYPE' => 'application/json',
@@ -105,12 +105,12 @@ class WebhookSignatureTest extends TestCase
         ], $body);
 
         $response->assertOk();
-        $this->assertTrue(ApiLog::where('reference', 'INV456')->sole()->signature_valid);
+        $this->assertTrue(ApiLog::where('reference', 'ZTH456')->sole()->signature_valid);
     }
 
     public function test_melo_webhook_with_wrong_signature_is_rejected_and_logged(): void
     {
-        $body = json_encode(['buyer_trx_id' => 'INV456', 'status' => 'success']);
+        $body = json_encode(['buyer_trx_id' => 'ZTH456', 'status' => 'success']);
 
         $response = $this->call('POST', route('webhook.melo'), [], [], [], [
             'CONTENT_TYPE' => 'application/json',
@@ -118,12 +118,12 @@ class WebhookSignatureTest extends TestCase
         ], $body);
 
         $response->assertUnauthorized();
-        $this->assertFalse(ApiLog::where('reference', 'INV456')->sole()->signature_valid);
+        $this->assertFalse(ApiLog::where('reference', 'ZTH456')->sole()->signature_valid);
     }
 
     public function test_melo_webhook_without_signature_is_rejected(): void
     {
-        $response = $this->postJson(route('webhook.melo'), ['buyer_trx_id' => 'INV456']);
+        $response = $this->postJson(route('webhook.melo'), ['buyer_trx_id' => 'ZTH456']);
 
         $response->assertUnauthorized();
     }
@@ -132,7 +132,7 @@ class WebhookSignatureTest extends TestCase
     {
         config(['services.melo.webhook_secret' => null]);
 
-        $body = json_encode(['buyer_trx_id' => 'INV456']);
+        $body = json_encode(['buyer_trx_id' => 'ZTH456']);
 
         $response = $this->call('POST', route('webhook.melo'), [], [], [], [
             'CONTENT_TYPE' => 'application/json',

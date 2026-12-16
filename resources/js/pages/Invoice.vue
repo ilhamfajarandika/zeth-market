@@ -1,11 +1,10 @@
 <script setup>
 import { Head, Link, usePoll } from '@inertiajs/vue3';
-import { computed, watch } from 'vue';
+import { computed, onMounted, onScopeDispose, shallowRef, useTemplateRef, watch } from 'vue';
 import CopyButton from '../components/CopyButton.vue';
 import BaseAlert from '../components/ui/BaseAlert.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
 import BaseCard from '../components/ui/BaseCard.vue';
-import BaseSpinner from '../components/ui/BaseSpinner.vue';
 import AppLayout from '../layouts/AppLayout.vue';
 
 const { order } = defineProps({
@@ -18,6 +17,32 @@ watch(
     () => order.status.isFinal,
     (isFinal) => isFinal && stop(),
 );
+
+// Popup hanya saat status berubah jadi sukses di halaman yang sedang terbuka, bukan tiap invoice sukses dibuka lagi.
+const successDialog = useTemplateRef('successDialog');
+watch(
+    () => order.status.value,
+    (status) => status === 'success' && successDialog.value.showModal(),
+);
+
+// Hitung mundur dari sisa detik buatan server (bukan jam perangkat); acuan diambil sekali, tidak ikut polling.
+const remaining = shallowRef(order.payment?.secondsLeft ?? null);
+const isExpired = computed(() => remaining.value === 0);
+const clock = computed(() => `${String(Math.floor(remaining.value / 60)).padStart(2, '0')}:${String(remaining.value % 60).padStart(2, '0')}`);
+
+const deadline = Date.now() + (remaining.value ?? 0) * 1000;
+let countdownTimer = null;
+onMounted(() => {
+    if (remaining.value === null) {
+        return;
+    }
+
+    countdownTimer = setInterval(() => {
+        remaining.value = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+        remaining.value === 0 && clearInterval(countdownTimer);
+    }, 1000);
+});
+onScopeDispose(() => clearInterval(countdownTimer));
 
 const progressSteps = ['Pesanan dibuat', 'Dibayar', 'Diproses', 'Selesai'];
 const stepByStatus = { pending: 0, paid: 1, processing: 2, success: 3 };
@@ -65,9 +90,18 @@ const details = computed(() =>
                 </ol>
 
                 <p v-if="currentStep !== null && !order.status.isFinal"
-                    class="mt-4 flex items-center gap-2 text-sm text-muted" role="status">
-                    <BaseSpinner /> {{ waitingLabel }}
+                    class="mt-4 flex items-center gap-1.5" role="status">
+                    <span v-for="dot in 3" :key="dot" class="size-2 animate-bounce rounded-full bg-brand-highlight"
+                        :style="{ animationDelay: `${dot * 150}ms` }" aria-hidden="true"></span>
+                    <span class="sr-only">{{ waitingLabel }}</span>
                 </p>
+
+                <BaseAlert v-else-if="order.status.value === 'success'" variant="success" title="Top up berhasil"
+                    class="mt-5">
+                    {{ order.productName }} sudah dikirim<template v-if="order.target"> ke ID <strong>{{ order.target
+                            }}</strong></template> di {{ order.gameName }}. Buka game untuk mengecek. Jika belum
+                    masuk, hubungi admin dan sebutkan nomor invoice ini.
+                </BaseAlert>
 
                 <BaseAlert v-else variant="danger" class="mt-5">
                     Pesanan ini berstatus <strong>{{ order.status.label }}</strong>. Hubungi admin jika kamu sudah
@@ -105,25 +139,41 @@ const details = computed(() =>
                     Bayar sebelum <strong class="text-text">{{ order.expiresAt }}</strong>.
                 </p>
 
-                <div v-if="order.payment.qrImage" class="mt-4 flex flex-col items-center gap-2">
-                    <img :src="order.payment.qrImage" alt="Kode QRIS" class="size-64 rounded-md bg-white p-3" />
-                    <p class="text-sm text-muted">Scan dengan aplikasi e-wallet atau m-banking yang mendukung QRIS.</p>
-                </div>
-
-                <div v-else-if="order.payment.code"
-                    class="mt-4 flex items-center justify-between gap-3 rounded-md border border-border bg-ground p-4">
-                    <code class="font-mono text-lg break-all text-text">{{ order.payment.code }}</code>
-                    <CopyButton :text="order.payment.code" />
-                </div>
-
-                <BaseButton v-if="order.payment.url" :href="order.payment.url" target="_blank" rel="noopener" block
-                    size="lg" class="mt-4">
-                    Bayar sekarang
-                </BaseButton>
-
-                <p v-if="!order.payment.code && !order.payment.url" class="mt-3 text-sm text-muted">
-                    Instruksi pembayaran akan tampil di sini setelah integrasi payment gateway.
+                <p v-if="remaining !== null && !isExpired" class="mt-3 flex items-center gap-2 text-sm text-muted">
+                    Sisa waktu
+                    <span role="timer" class="font-mono text-lg font-bold tabular-nums"
+                        :class="remaining <= 60 ? 'text-danger' : 'text-text'">{{ clock }}</span>
                 </p>
+
+                <BaseAlert v-if="isExpired" variant="danger" title="Waktu pembayaran habis" class="mt-4">
+                    Jika kamu sudah membayar, tunggu sebentar: status pesanan diperbarui otomatis. Jika belum,
+                    jangan bayar lagi dan buat pesanan baru.
+                </BaseAlert>
+
+                <template v-else>
+                    <div v-if="order.payment.qrImage" class="mt-4 flex flex-col items-center gap-2">
+                        <img :src="order.payment.qrImage" alt="Kode QRIS" class="size-64 rounded-md bg-white p-3" />
+                        <p class="text-sm text-muted">Scan dengan aplikasi e-wallet atau m-banking yang mendukung QRIS.</p>
+                        <BaseButton :href="route('invoice.qris', order.invoice)" download variant="secondary" size="sm">
+                            Unduh QR
+                        </BaseButton>
+                    </div>
+
+                    <div v-else-if="order.payment.code"
+                        class="mt-4 flex items-center justify-between gap-3 rounded-md border border-border bg-ground p-4">
+                        <code class="font-mono text-lg break-all text-text">{{ order.payment.code }}</code>
+                        <CopyButton :text="order.payment.code" />
+                    </div>
+
+                    <BaseButton v-if="order.payment.url" :href="order.payment.url" target="_blank" rel="noopener" block
+                        size="lg" class="mt-4">
+                        Bayar sekarang
+                    </BaseButton>
+
+                    <p v-if="!order.payment.code && !order.payment.url" class="mt-3 text-sm text-muted">
+                        Instruksi pembayaran akan tampil di sini setelah integrasi payment gateway.
+                    </p>
+                </template>
             </BaseCard>
 
             <BaseCard v-if="order.serialNumber" variant="success" padding="lg" class="animate-enter">
@@ -146,5 +196,26 @@ const details = computed(() =>
                 Kembali ke beranda
             </Link>
         </div>
+
+        <dialog ref="successDialog" closedby="any" aria-labelledby="success-dialog-title"
+            class="m-auto w-[calc(100%-2rem)] max-w-sm overscroll-contain rounded-lg border border-border bg-surface p-0 text-text open:animate-enter backdrop:overflow-hidden backdrop:overscroll-contain backdrop:bg-black/70">
+            <form method="dialog" class="flex flex-col items-center gap-4 p-6 text-center">
+                <span class="grid size-16 place-items-center rounded-full bg-success/15 text-success"
+                    aria-hidden="true">
+                    <svg class="size-9" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+                    </svg>
+                </span>
+                <h1 id="success-dialog-title" class="font-display text-xl font-bold tracking-tight">Top up berhasil!
+                </h1>
+                <p class="text-sm text-muted">
+                    {{ order.productName }} sudah dikirim<template v-if="order.target"> ke ID <strong
+                            class="text-text">{{ order.target }}</strong></template> di {{ order.gameName }}. Buka game
+                    untuk mengecek.
+                </p>
+                <BaseButton :href="`${route('home')}#trending`" variant="secondary" block>Cek produk lain</BaseButton>
+                <BaseButton type="submit" block autofocus>Tutup</BaseButton>
+            </form>
+        </dialog>
     </AppLayout>
 </template>

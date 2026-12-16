@@ -46,6 +46,7 @@ class HandleInertiaRequests extends Middleware
                 'user' => $user ? [
                     'name' => $user->name,
                     'email' => $user->email,
+                    'whatsapp' => $user->whatsapp,
                     'avatarUrl' => $user->avatar_url,
                 ] : null,
             ],

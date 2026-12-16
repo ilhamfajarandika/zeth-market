@@ -8,6 +8,8 @@ import BaseCheckbox from '../../components/ui/BaseCheckbox.vue';
 import BaseInput from '../../components/ui/BaseInput.vue';
 import AppLayout from '../../layouts/AppLayout.vue';
 
+defineProps({ googleEnabled: { type: Boolean, default: false } });
+
 const form = useForm({
     email: '',
     password: '',
@@ -36,7 +38,7 @@ function submit() {
                     Masuk untuk melihat riwayat transaksi. Login bersifat opsional — kamu tetap bisa checkout sebagai guest.
                 </p>
 
-                <GoogleSignInButton />
+                <GoogleSignInButton v-if="googleEnabled" />
 
                 <form class="mt-4 flex flex-col gap-4" @submit.prevent="submit">
                     <BaseInput

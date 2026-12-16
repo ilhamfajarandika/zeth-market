@@ -4,6 +4,7 @@ import { computed, shallowRef } from 'vue';
 import AccountCarousel from '../components/AccountCarousel.vue';
 import BannerSlideshow from '../components/BannerSlideshow.vue';
 import GameCover from '../components/GameCover.vue';
+import GameGrid from '../components/GameGrid.vue';
 import StoreSearch from '../components/StoreSearch.vue';
 import BaseBadge from '../components/ui/BaseBadge.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
@@ -18,10 +19,8 @@ const { banners = [], categories, flashSaleItems = [], availableAccounts = [] } 
 });
 
 const ALL_CATEGORIES = 'all';
-const ALL_ACCOUNT_GAMES = 'all';
 
 const activeCategory = shallowRef(ALL_CATEGORIES);
-const activeAccountGame = shallowRef(ALL_ACCOUNT_GAMES);
 
 const allGames = computed(() =>
     categories.flatMap((category) => category.games.map((game) => ({ ...game, category: category.slug }))),
@@ -74,7 +73,7 @@ const mlbbAccountGameName = computed(
 );
 
 const mlbbAccountCount = computed(
-    () => availableAccounts.filter((account) => /mobile\s*legends|mlbb/i.test(account.gameName)).length,
+    () => availableAccounts.filter((account) => !account.isSold && /mobile\s*legends|mlbb/i.test(account.gameName)).length,
 );
 
 const mostSearchedItems = computed(() => [
@@ -135,37 +134,6 @@ const featuredShortcuts = computed(() => [
     },
 ]);
 
-const accountGameTabs = computed(() => {
-    const counts = new Map();
-
-    for (const slide of accountSlides.value) {
-        counts.set(slide.gameName, (counts.get(slide.gameName) ?? 0) + 1);
-    }
-
-    const sortedGames = [...counts.entries()]
-        .sort(([a], [b]) => {
-            const aIsMl = /mobile\s*legends|mlbb/i.test(a);
-            const bIsMl = /mobile\s*legends|mlbb/i.test(b);
-
-            if (aIsMl !== bIsMl) {
-                return aIsMl ? -1 : 1;
-            }
-
-            return 0;
-        })
-        .map(([name, count]) => ({ key: name, label: name, count }));
-
-    return [{ key: ALL_ACCOUNT_GAMES, label: 'Semua', count: accountSlides.value.length }, ...sortedGames];
-});
-
-const filteredAccountSlides = computed(() => {
-    if (activeAccountGame.value === ALL_ACCOUNT_GAMES) {
-        return accountSlides.value;
-    }
-
-    return accountSlides.value.filter((slide) => slide.gameName === activeAccountGame.value);
-});
-
 const steps = [
     { title: 'Pilih game', text: 'Cari game di katalog, lalu buka halaman game yang kamu mau.' },
     { title: 'Masukkan ID', text: 'Isi User ID, plus Zone ID atau Server bila game memintanya.' },
@@ -196,13 +164,7 @@ function resetFilters() {
     activeCategory.value = ALL_CATEGORIES;
 }
 
-function resetAccountFilter() {
-    activeAccountGame.value = ALL_ACCOUNT_GAMES;
-}
-
 function focusMlbbAccounts() {
-    activeAccountGame.value = mlbbAccountGameName.value ?? ALL_ACCOUNT_GAMES;
-
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     document.getElementById('akun-game')?.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth', block: 'start' });
 }
@@ -338,7 +300,7 @@ function onSearchShortcut(item) {
                     </a>
                 </div>
 
-                <div class="-mx-4 flex snap-x gap-3.5 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
+                <div class="-mx-4 flex snap-x scroll-px-4 gap-3.5 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:scroll-px-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
                     <Link
                         v-for="(item, index) in flashSaleItems"
                         :key="`${item.kind}-${item.id}`"
@@ -418,9 +380,9 @@ function onSearchShortcut(item) {
                         <h2 id="katalog-title" class="font-display text-xl font-bold tracking-tight sm:text-2xl">Top Up Game</h2>
                         <p class="mt-0.5 text-xs text-muted">{{ filteredGames.length }} game tersedia · Proses otomatis setelah bayar</p>
                     </div>
-                    <a v-if="accountSlides.length" href="#akun-game" class="focus-ring inline-flex min-h-11 shrink-0 items-center font-mono text-[11px] uppercase tracking-[0.14em] text-brand-highlight hover:text-text">
-                        Lihat Stok Akun
-                    </a>
+                    <Link :href="route('game.index')" class="focus-ring inline-flex min-h-11 shrink-0 items-center font-mono text-[11px] uppercase tracking-[0.14em] text-brand-highlight hover:text-text">
+                        Lihat Semua
+                    </Link>
                 </div>
 
                 <div v-if="categories.length > 1" class="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0 [&::-webkit-scrollbar]:hidden" role="group" aria-label="Filter kategori top up game">
@@ -441,23 +403,7 @@ function onSearchShortcut(item) {
                     </button>
                 </div>
 
-                <div v-if="filteredGames.length" class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-3.5 md:grid-cols-4 lg:grid-cols-6">
-                    <Link
-                        v-for="(game, index) in filteredGames"
-                        :key="game.slug"
-                        :href="game.url"
-                        class="focus-ring lift stagger animate-enter group flex flex-col overflow-hidden rounded-lg border border-border bg-surface hover:border-brand-highlight"
-                        :style="{ '--i': Math.min(index, 10) }"
-                    >
-                        <GameCover :game="game" class="aspect-square" />
-                        <div class="border-t border-border p-3">
-                            <h3 class="truncate font-display text-sm font-semibold text-text transition-colors group-hover:text-brand-highlight">
-                                {{ game.name }}
-                            </h3>
-                            <p class="mt-0.5 truncate font-mono text-[10px] uppercase tracking-[0.08em] text-muted">{{ game.publisher }}</p>
-                        </div>
-                    </Link>
-                </div>
+                <GameGrid v-if="filteredGames.length" :games="filteredGames" class="mt-4" />
 
                 <EmptyState
                     v-else
@@ -474,48 +420,20 @@ function onSearchShortcut(item) {
             </div>
         </section>
 
-        <!-- 5. Stok akun game dijual: filter per game + carousel foto akun -->
+        <!-- 5. Stok akun game dijual: carousel foto akun -->
         <section v-if="accountSlides.length" id="akun-game" aria-labelledby="akun-game-title" class="scroll-mt-32 py-5 sm:py-7">
             <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                 <div class="mb-4 flex items-end justify-between gap-4">
                     <div class="border-l-2 border-brand pl-3">
                         <p class="font-mono text-[10px] uppercase tracking-[0.18em] text-brand-highlight">Stok Akun Toko</p>
                         <h2 id="akun-game-title" class="font-display text-xl font-bold tracking-tight sm:text-2xl">Stok Akun Game</h2>
-                        <p class="mt-0.5 text-xs text-muted">{{ filteredAccountSlides.length }} akun tersedia · Pembelian dibantu admin via WhatsApp</p>
                     </div>
-                    <a href="#katalog" class="focus-ring inline-flex min-h-11 shrink-0 items-center font-mono text-[11px] uppercase tracking-[0.14em] text-brand-highlight hover:text-text">
-                        Lihat Top Up Game
-                    </a>
+                    <Link :href="route('account.index')" class="focus-ring inline-flex min-h-11 shrink-0 items-center font-mono text-[11px] uppercase tracking-[0.14em] text-brand-highlight hover:text-text">
+                        Lihat Semua
+                    </Link>
                 </div>
 
-                <div v-if="accountGameTabs.length > 2" class="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0 [&::-webkit-scrollbar]:hidden" role="group" aria-label="Filter game stok akun">
-                    <button
-                        v-for="tab in accountGameTabs"
-                        :key="tab.key"
-                        type="button"
-                        :aria-pressed="activeAccountGame === tab.key"
-                        class="focus-ring h-11 shrink-0 cursor-pointer rounded-lg border px-4 font-mono text-[11px] uppercase tracking-[0.12em] transition-colors"
-                        :class="
-                            activeAccountGame === tab.key
-                                ? 'border-brand bg-brand font-semibold text-text'
-                                : 'border-border bg-surface text-muted hover:border-brand/50 hover:text-text'
-                        "
-                        @click="activeAccountGame = tab.key"
-                    >
-                        {{ tab.label }} ({{ tab.count }})
-                    </button>
-                </div>
-
-                <AccountCarousel v-if="filteredAccountSlides.length" :slides="filteredAccountSlides" />
-
-                <EmptyState
-                    v-else
-                    class="mt-4"
-                    title="Stok akun tidak ditemukan"
-                    description="Belum ada stok akun tersedia untuk game yang dipilih."
-                >
-                    <BaseButton variant="secondary" @click="resetAccountFilter">Reset filter</BaseButton>
-                </EmptyState>
+                <AccountCarousel :slides="accountSlides" />
             </div>
         </section>
 

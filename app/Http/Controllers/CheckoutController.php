@@ -43,6 +43,8 @@ class CheckoutController extends Controller
             'game_id' => $game->id,
             'product_id' => $product->id,
             'product_name' => $product->name,
+            'supplier' => $product->supplier,
+            'supplier_sku' => $product->supplier_sku,
             'target_user_id' => $request->string('target_user_id')->trim()->toString(),
             'target_zone_id' => $game->requires_zone_id ? $request->string('target_zone_id')->trim()->toString() : null,
             'email' => $request->input('email'),
