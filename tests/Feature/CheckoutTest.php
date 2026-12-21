@@ -87,6 +87,8 @@ class CheckoutTest extends TestCase
         $response->assertRedirect(route('invoice.show', $order));
         $this->assertSame(OrderStatus::Pending, $order->status);
         $this->assertSame('70 Diamonds', $order->product_name);
+        $this->assertSame($this->product->supplier, $order->supplier);
+        $this->assertSame($this->product->supplier_sku, $order->supplier_sku);
         $this->assertSame(9000, $order->price);
         $this->assertSame(630, $order->fee);
         $this->assertSame(9630, $order->total);

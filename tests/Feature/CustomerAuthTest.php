@@ -83,6 +83,18 @@ class CustomerAuthTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_logged_in_user_whatsapp_is_shared_for_the_checkout_form(): void
+    {
+        $user = User::factory()->create(['whatsapp' => '081234567890']);
+
+        $this->actingAs($user)->get(route('home'))
+            ->assertInertia(fn (Assert $page) => $page->where('auth.user.whatsapp', '081234567890'));
+
+        $this->post(route('logout'));
+        $this->get(route('home'))
+            ->assertInertia(fn (Assert $page) => $page->where('auth.user', null));
+    }
+
     public function test_register_requires_every_field_and_a_valid_unique_whatsapp(): void
     {
         $this->post(route('register.store'), [])

@@ -61,7 +61,7 @@ Semua endpoint di bawah `MELO_BASE_URL`. Sumber: `melostore-h2h.json` (OpenAPI r
 | Invoice PDF bulk | `GET /bulk-orders/{id}/invoice` | `bulkInvoice()` | — |
 | Game yang bisa dicek (publik) | `GET /check-nickname/games` | `nicknameGames()` via `MeloCatalogService::nicknameGameOptions()` | ✅ dropdown kode game di form Game (2026-11-27, cache 1 jam; persetujuan PO tertulis belum ada) |
 | Kuota/tarif cek akun (publik) | `GET /check-nickname/plan` | `nicknamePlan()` | ✅ widget `MeloNicknamePlanOverview` (dashboard admin, 2026-11-27, persetujuan PO menunggu) |
-| Cek nickname | `POST /check-nickname` | `checkNickname()`, dibungkus `cachedNickname()` | ✅ endpoint pelanggan `POST /game/{game}/nickname` (2026-11-28, dialog Beli Sekarang, throttle 10/menit; test `NicknameCheckTest`). Konfirmasi PO §9 menyusul |
+| Cek nickname | `POST /check-nickname` | `checkNickname()`, dibungkus `cachedNickname()` | ✅ endpoint pelanggan `POST /game/{game}/nickname` (2026-11-28, dialog Beli Sekarang, throttle 10/menit dan 30/jam per IP; test `NicknameCheckTest`). Konfirmasi PO §9 menyusul |
 | Batas pembelian Mobile Legends | `POST /mobile-legends/purchase-limit` | `checkMobileLegendsPurchaseLimit()` | — |
 
 Method bertanda "—" sudah tersedia di service tetapi **belum dipakai** oleh alur apa pun, kecuali `nicknameGames()` (dropdown kode game di form Game, lihat tabel). `nicknamePlan()` dipakai hanya untuk menampilkan kuota di dashboard admin (read-only, di-cache 10 menit, tanpa kredensial); `checkNickname()` hanya dipakai lewat `cachedNickname()`, oleh endpoint pelanggan `POST /game/{game}/nickname`. Cek nickname untuk pelanggan disetujui PO 2026-11-27 (`PROJECT_SPEC.md` §5 P11). Smart, bulk, dan 2FA tetap di luar scope. Cek nickname memakai jatah atau biaya meski hasilnya "tidak ditemukan" (deskripsi spesifikasi Melo).
@@ -107,7 +107,7 @@ Respons:
 `data` berisi `id`, `buyer_trx_id`, `status`, `serial_number`, `price`, `is_sandbox`. Simpan ke `supplier_reference`, `supplier_status`, `serial_number`. `success` dan `failed` bersifat final; saldo yang ditahan dikembalikan jika `failed`.
 
 ### 2.4 Cek status transaksi
-`status($reference)` memanggil `GET /transaction/{id}`; `id` boleh `buyer_trx_id` (invoice). Dipakai jika webhook tidak datang atau setelah respons 500 ([TBD] interval).
+`status($reference)` memanggil `GET /transaction/{id}`; `id` boleh `buyer_trx_id` (invoice). Dipakai setelah respons 500 dan oleh `supplier:reconcile-orders` (tiap 10 menit, order `processing` yang tidak berubah ≥10 menit) jika webhook tidak datang. Spesifikasi Melo: 404 = transaksi tidak ditemukan; 429 = batas "general requests per minute" sesuai tier akun (header `X-RateLimit-Limit`, tanpa angka di spesifikasi). Keduanya diperlakukan "belum terkonfirmasi" dan order dicek lagi pada run berikutnya.
 
 ### 2.5 Webhook supplier
 - Endpoint: `POST /webhook/melo` → `MeloCallbackController`. Daftarkan URL ini di dashboard Melo.
@@ -117,7 +117,18 @@ Respons:
 - Event `transaction.action_change` (tindakan pelanggan/2FA) tidak boleh menyelesaikan order, mengubah saldo, atau me-refund.
 - Callback yang sama bisa diterima lebih dari sekali: simpan event dulu, jawab 2xx, dan dedup (`event_id` + `action.version`). Melo mencoba maksimal 3 kali (jeda 30 dan 120 detik) dan menunggu respons 2xx dalam 10 detik, jadi simpan event dulu dan jawab cepat.
 - Pemrosesan status: ✅ job `App\Jobs\HandleSupplierCallback` (dispatch dari controller), lihat `BUSINESS_FLOW.md` §7. Event (`transaction.action_change`) diabaikan setelah tersimpan di `api_logs` (tanpa dedup `event_id`, karena tidak memicu aksi). Order final tidak diubah. `success` → `success` + `serial_number` + `completed_at`; `failed` → `failed` + `supplier_message` + lonceng admin; `refunded` → status tetap + lonceng admin (O6 belum diputuskan); `pending`/`processing` → hanya `supplier_status`.
-- Pengiriman: job `App\Jobs\SendTopupToMelo` (unik per order, 3 percobaan, backoff 30/120 detik). Hanya order `paid`. 200/201 → `processing` lalu `data` diteruskan ke `HandleSupplierCallback`. 5xx/timeout → `status(invoice)` dulu; jika belum ada → retry. 4xx → order tetap `paid`, `supplier_message` diisi, lonceng admin. Retry habis → lonceng admin.
+- Pengiriman: job `App\Jobs\SendTopupToSupplier` (dulu `SendTopupToMelo`; unik per order dengan `$uniqueFor` 900 detik agar kunci dari worker yang mati tidak menahan kirim ulang selamanya, 3 percobaan, backoff 30/120 detik). Hanya order `paid`. Job bicara lewat `SupplierGateway` (§2.6), bukan `MeloService`. Hasil kirim → `processing` (`supplier_message` dikosongkan) lalu data diteruskan ke `HandleSupplierCallback`. Hasil tidak diketahui (5xx/timeout) → `check()` dulu; jika belum ada → retry. Ditolak pasti (4xx, mis. 422 SKU tidak tersedia) → order tetap `paid`, `supplier_message` diisi, lonceng admin. Retry habis → lonceng admin.
+- Kirim ulang manual: aksi admin "Kirim ulang ke supplier" (detail pesanan, baris tabel, dan aksi massal) hanya untuk order `paid`; meng-dispatch job yang sama. Aksi per order boleh memilih SKU pengganti (barang yang sama: nama dan tipe sama, aktif, modal ≤ harga order, game yang sama); aksi massal selalu memakai SKU asli. Menyimpan `orders.supplier_sku` yang baru. Persetujuan PO untuk penggantian SKU belum tercatat.
+- Cek status terjadwal: `supplier:reconcile-orders` (`routes/console.php`, tiap 10 menit, `withoutOverlapping`). Hanya membaca status; tidak pernah mengirim top up.
+
+### 2.6 Kontrak supplier dan cara menambah/mengganti supplier
+Kirim, cek status, dan daftar SKU pengganti hanya lewat `App\Services\Supplier\SupplierGateway` (`send`, `check`, `alternativeSkus`). Adapter dipilih oleh `SupplierGateways::forOrder()` dari snapshot `orders.supplier` (bukan `products.supplier`, yang bisa diubah admin). Melo = `MeloGateway`, membungkus `MeloService`.
+
+- Transaksi ternormalisasi memakai kunci payload `HandleSupplierCallback`: `id`, `status` (`pending`/`processing`/`success`/`failed`/`refunded`), `serial_number`, `message`, `error_code`.
+- `send()` wajib aman dipanggil ulang untuk invoice yang sama. Supplier yang tidak idempotent: adapter memanggil `check()` dulu. `null` = hasil tidak diketahui; `SupplierRejectedException` = ditolak pasti. `check()` mengembalikan `null` bila tidak ada transaksi terkonfirmasi.
+- Menambah supplier: (1) adapter baru di `app/Services/Supplier/`, (2) satu baris di `SupplierGateways::GATEWAYS`, (3) opsi di `Select::make('supplier')` pada `ProductForm`, (4) controller webhook masuk sendiri yang memetakan payload ke bentuk di atas lalu `HandleSupplierCallback::dispatch()`.
+- **Mengganti/menghapus supplier:** adapter lama dan entrinya di `GATEWAYS` harus tetap ada sampai tidak ada lagi order non-final (`paid`/`processing`) dengan `supplier` itu, karena order lama selalu kembali ke supplier aslinya. Order dengan `supplier` kosong atau tak terdaftar membuat job gagal dan admin dialert.
+- Tetap terikat ke Melo (tidak ikut kontrak): sinkron katalog (`MeloCatalogService`, `melo_products`, SKU picker di `ProductForm`), saldo (`MeloBalanceService`, `melo:check-balance`), cek nickname, dan webhook `/webhook/melo`. Daftar SKU pengganti dibaca dari `melo_products`, jadi sesegar sinkron katalog terakhir.
 
 ## 3. Payment Gateway — Duitku [FINAL provider, dipilih PO 2026-11-14]
 
@@ -215,14 +226,14 @@ Buat service setara di `app/Services/Payment/` dengan kemampuan: daftar metode, 
 | -------------------------------------------------- | -------------------- |
 | Timeout HTTP: Duitku 15 detik, Melo 30 detik     | ✅ di service        |
 | Retry Duitku 2x, jeda 500 ms (1)                   | ✅                   |
-| Retry Melo lewat job queue, `buyer_trx_id` sama (2) | ✅ `SendTopupToMelo` |
+| Retry Melo lewat job queue, `buyer_trx_id` sama (2) | ✅ `SendTopupToSupplier` |
 | Callback diproses di queue job (3)                 | ✅                   |
 | Callback untuk order final diabaikan (4)           | ✅ dites             |
 | Refund Melo hanya dialert sekali per order (5)     | ✅ dites             |
 | 1 invoice = 1 `buyer_trx_id` = 1 transaksi supplier | [FINAL] · kode dan test ✅, perilaku Melo di sandbox ⏳ |
 
 1. `retry(2, 500, throw: false)`.
-2. HTTP client Melo **tidak** retry otomatis. Retry aman karena `buyer_trx_id` sama (tanpa debit ganda); setelah respons 500, cek `status()` dulu. Diterapkan di `SendTopupToMelo`.
+2. HTTP client Melo **tidak** retry otomatis. Retry aman karena `buyer_trx_id` sama (tanpa debit ganda); setelah respons 500, cek `status()` dulu. Diterapkan di `SendTopupToSupplier` lewat `MeloGateway`.
 3. Controller hanya verifikasi, log, dispatch, lalu langsung membalas. Lock order, cek `isFinal()`, dan perubahan status dilakukan di job. Syarat idempotent = [FINAL]; mekanisme queue = [REKOMENDASI].
 4. Memakai `OrderStatus::isFinal()` (Melo) dan hanya-dari-`pending` (Duitku).
 5. `refunded` belum mengubah status order (menunggu keputusan refund). Alert hanya dikirim jika `supplier_status` belum `refunded`, dibaca sebelum `fill()`.

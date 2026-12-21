@@ -118,7 +118,7 @@ sequenceDiagram
 1. Job mengirim `MeloService::topup($order)` dengan `buyer_trx_id` = invoice.
 2. Status order menjadi `processing`, lalu simpan `supplier_reference` / `supplier_status` / `supplier_message`.
 3. Respons 201 berarti diterima, bukan selesai: `data.status` biasanya `pending`/`processing`, tetapi bisa sudah final (`success`/`failed`).
-4. Jika belum final, tunggu webhook (§7). Cek status ulang (`MeloService::status()` dengan invoice) dilakukan jika webhook tidak datang dalam waktu tertentu ([TBD] interval).
+4. Jika belum final, tunggu webhook (§7). Jika webhook tidak datang, command `supplier:reconcile-orders` (tiap 10 menit) mengecek order `processing` yang tidak berubah selama 10 menit atau lebih lewat `SupplierGateway::check()` (Melo: `status()` dengan invoice) dan menerapkan hasilnya lewat `HandleSupplierCallback`. Order yang `supplier_status`-nya `refunded` dilewati. Angka 10 menit [REKOMENDASI].
 5. Timeout atau error jaringan → retry di queue dengan `buyer_trx_id` yang sama (Melo mengembalikan transaksi yang ada, tanpa debit ganda). Setelah respons 500, cek `status()` dulu sebelum mengulang.
 
 ## 7. Alur Callback Supplier [FINAL]
@@ -153,7 +153,7 @@ sequenceDiagram
 
 - **Pembayaran gagal:** order `failed`. [FINAL]
 - **Supplier gagal setelah dibayar:** order `failed`, pembeli sudah membayar. Saldo Melo yang ditahan dikembalikan otomatis ke toko; yang perlu diputuskan adalah pengembalian ke pembeli. Penanganannya [TBD]:
-  - kirim ulang ke supplier (retry manual oleh admin)?
+  - kirim ulang ke supplier (retry manual oleh admin)? **Sudah ada untuk order yang masih `paid`** (supplier menolak atau retry habis): aksi "Kirim ulang ke supplier" di panel admin, dengan SKU pengganti opsional untuk barang yang sama (persetujuan PO belum tercatat). Untuk order yang sudah `failed` (status final) tetap [TBD]: perlu `buyer_trx_id` baru.
   - refund manual oleh admin di luar sistem?
   - refund lewat payment gateway?
 - Admin perlu melihat daftar order gagal yang sudah dibayar (`paid_at` terisi). [REKOMENDASI]

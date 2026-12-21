@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, shallowRef, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, reactive, shallowRef, watch } from 'vue';
 
 const props = defineProps({
     banners: { type: Array, default: () => [] },
@@ -12,6 +12,8 @@ const activeIndex = shallowRef(0);
 const isPaused = shallowRef(false);
 const prefersReducedMotion = shallowRef(false);
 const progressKey = shallowRef(0);
+// Slide yang sudah pernah dirender (indeks). Hanya slide ini yang src-nya diisi, supaya banner lain tidak ikut diunduh.
+const rendered = reactive(new Set([0, 1]));
 
 let timer = null;
 let touchStartX = null;
@@ -112,6 +114,13 @@ watch(
     },
 );
 
+// Slide sebelum, aktif, dan sesudahnya disiapkan agar cross-fade tidak menampilkan slide kosong.
+watch(activeIndex, (index) => {
+    const total = props.banners.length;
+
+    [-1, 0, 1].forEach((offset) => rendered.add((index + offset + total) % total));
+});
+
 onMounted(() => {
     prefersReducedMotion.value = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     startTimer();
@@ -155,11 +164,11 @@ onBeforeUnmount(() => {
             >
                 <component :is="banner.linkUrl ? 'a' : 'div'" :href="banner.linkUrl || undefined" class="block size-full">
                     <img
-                        :src="banner.imageUrl"
+                        :src="rendered.has(index) ? banner.imageUrl : undefined"
                         :alt="banner.alt"
                         class="size-full object-cover object-center"
                         :loading="index === 0 ? 'eager' : 'lazy'"
-                        :fetchpriority="index === 0 ? 'high' : 'auto'"
+                        :fetchpriority="index === 0 ? 'high' : 'low'"
                         decoding="async"
                     />
                 </component>

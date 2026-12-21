@@ -45,7 +45,9 @@ Pemilik = yang mengerjakan dan me-review perubahan di area itu. Pihak lain boleh
 | Nama route     | Parameter               | Komponen Inertia | Status |
 | -------------- | ----------------------- | ---------------- | ------ |
 | `home`         | —                       | `Home`           | ✅     |
+| `game.index`   | —                       | `Games`          | ✅     |
 | `game.show`    | `$game` (by `slug`)     | `Game`           | ✅     |
+| `account.index` | —                      | `Accounts`       | ✅     |
 | `invoice.show` | `$order` (by `invoice`) | `Invoice`        | ✅     |
 
 Route pelanggan (login, register, riwayat), checkout, dan cek status order: ⏳ ditambahkan Backend di Tahap 3, lalu dicatat di tabel ini.
@@ -63,7 +65,7 @@ Route pelanggan (login, register, riwayat), checkout, dan cek status order: ⏳ 
 
 Prop `links` dihapus 2026-11-28, diganti `route()` Ziggy.
 
-**Auth pelanggan (2026-12-09):** form login tetap `email` + `password` ke `login.store`. Form `register.store`: `name`, `email`, `whatsapp`, `password` wajib semua. Tombol Google = `<a href="route('login.google')">` (bukan Inertia `Link`), error-nya di `errors.google`. Halaman `Auth/RegisterGoogle` (props `name`, `email`, `avatarUrl`) POST `whatsapp` ke `register.google.store`.
+**Auth pelanggan (2026-12-09):** form login tetap `email` + `password` ke `login.store`. Form `register.store`: `name`, `email`, `whatsapp`, `password` wajib semua. Tombol Google = `<a href="route('login.google')">` (bukan Inertia `Link`), error-nya di `errors.google`; tampil hanya bila prop `googleEnabled` (props `Auth/Login` dan `Auth/Register`) true, yaitu `GOOGLE_CLIENT_ID` dan `GOOGLE_CLIENT_SECRET` terisi (sejak 2026-12-16). Halaman `Auth/RegisterGoogle` (props `name`, `email`, `avatarUrl`) POST `whatsapp` ke `register.google.store`.
 
 **Props per halaman** (`StorefrontController`):
 
@@ -72,10 +74,13 @@ Prop `links` dihapus 2026-11-28, diganti `route()` Ziggy.
 | `Home`    | `categories[]`  | `slug`, `name`, `games[]` → `slug`, `name`, `publisher`, `url`, `thumbnailUrl`, `isPopular`                    |
 | `Home`    | `flashSaleItems[]` | `kind` (`product`/`account`), `id`, `name`, `gameName`, `gameThumbnailUrl`, `price`, `strikePrice`, `discountPercent`, `url` (akun juga `isFlashSale`). Hanya item dengan `is_flash_sale` menyala. Kosong = section dan link nav Flash Sale disembunyikan |
 | `Game`    | `game`          | field game di atas + `bannerUrl`, `instruction`, `requiresZoneId`, `userIdLabel`, `zoneIdLabel`               |
+| `Accounts` | `accounts` | Satu halaman stok akun: `data[]` (`id`, `name`, `gameName`, `gameThumbnailUrl`, `photoUrl`, `price`, `strikePrice`, `discountPercent`, `isFlashSale`, `isSold`, `publicInfo`, `url`, `whatsappUrl`), `currentPage`, `lastPage`, `total`, `prevUrl`, `nextUrl`. Query: `?halaman=N` (12 per halaman), `?game={slug}` |
+| `Accounts` | `games[]`, `activeGame`, `totalCount`, `availableCount` | `games[]` → `slug`, `name`, `count` (akun tersedia + terjual); `activeGame` = slug filter aktif atau `null`; `totalCount` = jumlah semua daftar; `availableCount` = akun tersedia pada filter aktif |
+| `Game`    | `accounts`      | Satu halaman stok akun game ini (`?halaman=N`, 12 per halaman): `data[]` (`id`, `name`, `price`, `strikePrice`, `discountPercent`, `isFlashSale`, `isSold`, `publicInfo`, `photoUrl`, `images[]`, `whatsappUrl`), `currentPage`, `lastPage`, `total`, `prevUrl`, `nextUrl`, `available` |
 | `Game`    | `productGroups[]` | `label`, `products[]` → `id`, `name`, `description`, `price`, `strikePrice`, `isAccount`, `stock`           |
 | `Game`    | `paymentChannels[]` | `code`, `name`, `group` (`QRIS`/`E-Wallet`/`Virtual Account`/`Lainnya`), `iconUrl`, `fee`, `total` (rupiah terformat). Kosong kecuali query `?product={id}` menunjuk produk top up aktif milik game ini |
 | `Game`    | `checkoutUrl`   | URL `POST` checkout (`checkout.store`)                                                                        |
-| `Invoice` | `order`         | `invoice`, `status{value,label,color}`, `gameName`, `productName`, `target`, `paymentMethod`, `createdAt`, `expiresAt`, `price`, `fee`, `total`, `payment{code,url,qrImage}` (hanya `pending`; `qrImage` = SVG data URI, hanya metode QRIS), `serialNumber` & `credentials` (hanya `success`) |
+| `Invoice` | `order`         | `invoice`, `status{value,label,color}`, `gameName`, `productName`, `target`, `paymentMethod`, `createdAt`, `expiresAt`, `price`, `fee`, `total`, `payment{code,url,qrImage,secondsLeft}` (hanya `pending`; `qrImage` = SVG data URI, hanya metode QRIS; `secondsLeft` = sisa detik sampai `expired_at` dihitung di server, `null` bila `expired_at` kosong; hitung mundur di browser memakai angka ini, bukan jam perangkat), `serialNumber` & `credentials` (hanya `success`) |
 
 ### 3.4 Checkout [FINAL, ✅ 2026-11-21]
 

@@ -3,10 +3,9 @@
 namespace Tests\Feature;
 
 use App\Enums\OrderStatus;
-use App\Jobs\SendTopupToMelo;
+use App\Jobs\SendTopupToSupplier;
 use App\Models\Order;
 use App\Models\User;
-use App\Services\Supplier\MeloService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -152,14 +151,14 @@ class SupplierCallbackTest extends TestCase
         $this->assertSame(2, $this->admin->notifications()->count());
     }
 
-    // --- Job kirim ke Melo -------------------------------------------------
+    // --- Job kirim ke supplier ---------------------------------------------
 
     public function test_accepted_topup_moves_order_to_processing(): void
     {
         Http::fake([self::BASE_URL.'/transaction' => Http::response(['data' => ['id' => 'trx-9', 'status' => 'pending']], 201)]);
         $order = Order::factory()->paid()->create();
 
-        SendTopupToMelo::dispatchSync($order);
+        SendTopupToSupplier::dispatchSync($order);
 
         $order->refresh();
         $this->assertSame(OrderStatus::Processing, $order->status);
@@ -172,7 +171,7 @@ class SupplierCallbackTest extends TestCase
         Http::fake([self::BASE_URL.'/transaction' => Http::response(['data' => ['id' => 'trx-9', 'status' => 'success', 'serial_number' => 'SN-9']], 201)]);
         $order = Order::factory()->paid()->create();
 
-        SendTopupToMelo::dispatchSync($order);
+        SendTopupToSupplier::dispatchSync($order);
 
         $order->refresh();
         $this->assertSame(OrderStatus::Success, $order->status);
@@ -187,7 +186,7 @@ class SupplierCallbackTest extends TestCase
             self::BASE_URL.'/transaction/'.$order->invoice => Http::response(['data' => ['id' => 'trx-9', 'status' => 'processing']]),
         ]);
 
-        SendTopupToMelo::dispatchSync($order);
+        SendTopupToSupplier::dispatchSync($order);
 
         $this->assertSame(OrderStatus::Processing, $order->fresh()->status);
         Http::assertSentCount(2);
@@ -199,12 +198,29 @@ class SupplierCallbackTest extends TestCase
         Http::fake([self::BASE_URL.'/transaction' => Http::response(['message' => 'Invalid target'], 422)]);
         $order = Order::factory()->paid()->create();
 
-        SendTopupToMelo::dispatchSync($order);
+        SendTopupToSupplier::dispatchSync($order);
 
         $order->refresh();
         $this->assertSame(OrderStatus::Paid, $order->status);
         $this->assertSame('Invalid target', $order->supplier_message);
-        $this->assertSame('Pengiriman top up ke Melo bermasalah', $this->admin->notifications()->sole()->data['title']);
+        $this->assertSame('Pengiriman top up ke supplier bermasalah', $this->admin->notifications()->sole()->data['title']);
+    }
+
+    public function test_resend_after_a_rejection_moves_the_order_to_processing_and_clears_the_old_message(): void
+    {
+        $order = Order::factory()->paid()->create();
+        Http::fake([self::BASE_URL.'/transaction' => Http::sequence()
+            ->push(['message' => 'Product unavailable'], 422)
+            ->push(['data' => ['id' => 'trx-9', 'status' => 'pending']], 201)]);
+
+        SendTopupToSupplier::dispatchSync($order);
+        $this->assertSame('Product unavailable', $order->fresh()->supplier_message);
+
+        SendTopupToSupplier::dispatchSync($order);
+
+        $order->refresh();
+        $this->assertSame(OrderStatus::Processing, $order->status);
+        $this->assertNull($order->supplier_message);
     }
 
     public function test_job_skips_order_that_is_not_paid(): void
@@ -212,7 +228,7 @@ class SupplierCallbackTest extends TestCase
         Http::fake();
         $order = Order::factory()->create();
 
-        SendTopupToMelo::dispatchSync($order);
+        SendTopupToSupplier::dispatchSync($order);
 
         Http::assertNothingSent();
         $this->assertSame(OrderStatus::Pending, $order->fresh()->status);
@@ -223,7 +239,7 @@ class SupplierCallbackTest extends TestCase
         Http::fake();
         $order = $this->processingOrder();
 
-        SendTopupToMelo::dispatchSync($order);
+        SendTopupToSupplier::dispatchSync($order);
 
         Http::assertNothingSent();
         $this->assertSame(OrderStatus::Processing, $order->fresh()->status);
@@ -239,8 +255,8 @@ class SupplierCallbackTest extends TestCase
             self::BASE_URL.'/transaction/'.$order->invoice => Http::response(['message' => 'not found'], 404),
         ]);
 
-        $this->assertThrows(fn () => (new SendTopupToMelo($order))->handle(app(MeloService::class)), RuntimeException::class);
-        (new SendTopupToMelo($order))->handle(app(MeloService::class));
+        $this->assertThrows(fn () => (new SendTopupToSupplier($order))->handle(), RuntimeException::class);
+        (new SendTopupToSupplier($order))->handle();
 
         $posts = Http::recorded(fn (Request $request): bool => $request->method() === 'POST' && str_ends_with($request->url(), '/transaction'));
         $this->assertCount(2, $posts);

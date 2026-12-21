@@ -15,11 +15,15 @@ return [
 
     'only' => [
         'home',
+        'game.index',
         'game.show',
+        'account.index',
         'checkout.store',
         'nickname.check',
         'invoice.show',
         'cek-pesanan',
+        'cek-pesanan.find',
+        'invoice.qris',
         'search',
         'member.index',
         'orders.index',
