@@ -182,6 +182,13 @@ Semua diputuskan oleh PO. Kolom "Dibutuhkan sebelum" diturunkan dari `IMPLEMENTA
 
 ## 6. Riwayat Perubahan Penting
 
+### 2026-12-25 — Ukuran banner 2172 × 724 (3:1)
+
+- `BannerSlideshow.vue` memakai rasio 3:1 (beranda sebelumnya 21:9).
+- Form banner admin (tambah dan ubah): upload dipotong dan diubah ke 2172 × 724 di browser; server menolak gambar yang bukan 3:1.
+- Banner lama tidak diproses ulang. Unggah ulang agar tidak terpotong.
+- Tes: `AdminBannerResourceTest` (2 lulus). Suite penuh: 277 test, 271 lulus, 6 gagal (halaman admin 404/403, M15 b). `npm run build` lulus. Sudut banner `rounded-2xl`. Dicek di Chromium headless 375px dan 1440px dengan banner contoh: rasio 3:1, tidak ada kontrol yang tumpang tindih. Potong otomatis di form admin belum dicek di browser. Geser sentuh (simulasi) berfungsi. Autoplay mati jika "Reduce motion" aktif (disengaja). Di HP (di bawah 640px) panah dan nomor slide disembunyikan; autoplay dicek berjalan saat "Reduce motion" tidak aktif. Garis penghitung waktu di bawah banner dihapus.
+
 ### 2026-11-12 — Penggantian supplier
 
 Digiflazz diganti Melo H2H (`MeloService`, `MeloCallbackController`, `POST /webhook/melo`, `services.melo.*`, `MELO_*` di `.env`). Kode dan route Digiflazz dihapus. Signature webhook dites; `topup`, `status`, `profile`, `balance`, `priceList` dites dengan `Http::fake()`, **belum diuji ke API Melo asli**. Pemrosesan callback (job) masih TODO.

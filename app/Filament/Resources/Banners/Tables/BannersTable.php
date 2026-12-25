@@ -19,7 +19,7 @@ class BannersTable
                 ImageColumn::make('image')
                     ->label('Banner')
                     ->disk('public')
-                    ->height(48),
+                    ->imageHeight(48),
                 TextColumn::make('title')
                     ->label('Judul')
                     ->searchable(),

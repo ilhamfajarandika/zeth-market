@@ -21,8 +21,14 @@ class BannerForm
                     ->visibility('public')
                     ->acceptedFileTypes(['image/webp', 'image/jpeg', 'image/png'])
                     ->maxSize(4096)
+                    ->imageAspectRatio('3:1')
+                    ->automaticallyCropImagesToAspectRatio()
+                    ->automaticallyResizeImagesMode('cover')
+                    ->automaticallyResizeImagesToWidth('2172')
+                    ->automaticallyResizeImagesToHeight('724')
+                    ->automaticallyUpscaleImagesWhenResizing()
                     ->required()
-                    ->helperText('Rasio 16:9. WebP disarankan agar ringan.'),
+                    ->helperText('Ukuran 2172 × 724 px (3:1). Ukuran lain dipotong dan diubah otomatis. WebP disarankan agar ringan.'),
                 TextInput::make('title')
                     ->label('Judul (internal)'),
                 TextInput::make('alt')
