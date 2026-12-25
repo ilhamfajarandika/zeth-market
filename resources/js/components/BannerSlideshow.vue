@@ -45,10 +45,8 @@ function startTimer() {
         return;
     }
 
-    progressKey.value += 1;
     timer = window.setInterval(() => {
         goTo(activeIndex.value + 1);
-        progressKey.value += 1;
     }, AUTOPLAY_MS);
 }
 
@@ -137,7 +135,7 @@ onBeforeUnmount(() => {
     <section
         v-if="hasBanners"
         class="relative w-full overflow-hidden bg-surface focus-visible:ring-2 focus-visible:ring-brand-highlight focus-visible:ring-inset focus-visible:outline-none"
-        :class="framed ? 'rounded-lg border border-border' : 'border-y border-border'"
+        :class="framed ? 'rounded-2xl border border-border' : 'border-y border-border'"
         aria-roledescription="carousel"
         aria-label="Banner promo"
         tabindex="0"
@@ -150,7 +148,7 @@ onBeforeUnmount(() => {
         @touchstart.passive="handleTouchStart"
         @touchend.passive="handleTouchEnd"
     >
-        <div class="relative w-full" :class="framed ? 'aspect-[21/9]' : 'aspect-[3/1]'">
+        <div class="relative aspect-[3/1] w-full">
             <div
                 v-for="(banner, index) in banners"
                 :key="banner.id"
@@ -177,7 +175,7 @@ onBeforeUnmount(() => {
             <template v-if="hasMultiple">
                 <button
                     type="button"
-                    class="focus-ring absolute top-1/2 left-2 z-10 grid size-9 -translate-y-1/2 place-items-center rounded-md border border-border bg-ground/85 text-text transition-colors hover:border-brand-highlight hover:text-brand-highlight sm:left-4 sm:size-10"
+                    class="focus-ring absolute top-1/2 left-2 z-10 hidden size-9 sm:grid -translate-y-1/2 place-items-center rounded-md border border-border bg-ground/85 text-text transition-colors hover:border-brand-highlight hover:text-brand-highlight sm:left-4 sm:size-10"
                     aria-label="Banner sebelumnya"
                     @click="prev"
                 >
@@ -188,7 +186,7 @@ onBeforeUnmount(() => {
 
                 <button
                     type="button"
-                    class="focus-ring absolute top-1/2 right-2 z-10 grid size-9 -translate-y-1/2 place-items-center rounded-md border border-border bg-ground/85 text-text transition-colors hover:border-brand-highlight hover:text-brand-highlight sm:right-4 sm:size-10"
+                    class="focus-ring absolute top-1/2 right-2 z-10 hidden size-9 sm:grid -translate-y-1/2 place-items-center rounded-md border border-border bg-ground/85 text-text transition-colors hover:border-brand-highlight hover:text-brand-highlight sm:right-4 sm:size-10"
                     aria-label="Banner berikutnya"
                     @click="next"
                 >
@@ -212,17 +210,9 @@ onBeforeUnmount(() => {
                     </div>
                 </div>
 
-                <p class="absolute right-6 bottom-3 z-10 rounded-md border border-border bg-ground/85 px-2 py-1 font-mono text-[10px] tracking-[0.16em] text-muted sm:right-4 sm:bottom-4">
+                <p class="absolute right-4 bottom-4 z-10 hidden sm:block rounded-md border border-border bg-ground/85 px-2 py-1 font-mono text-[10px] tracking-[0.16em] text-muted">
                     {{ String(activeIndex + 1).padStart(2, '0') }} / {{ String(banners.length).padStart(2, '0') }}
                 </p>
-
-                <div
-                    v-if="!prefersReducedMotion"
-                    :key="progressKey"
-                    class="absolute inset-x-0 bottom-0 z-10 h-0.5 origin-left animate-progress bg-brand"
-                    :style="{ animationPlayState: isPaused ? 'paused' : 'running' }"
-                    aria-hidden="true"
-                ></div>
             </template>
         </div>
     </section>
