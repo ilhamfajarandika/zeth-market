@@ -6,7 +6,7 @@ const props = defineProps({
     framed: { type: Boolean, default: false },
 });
 
-const AUTOPLAY_MS = 6000;
+const AUTOPLAY_MS = 3000;
 
 const activeIndex = shallowRef(0);
 const isPaused = shallowRef(false);
